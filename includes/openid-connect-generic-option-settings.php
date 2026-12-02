@@ -46,7 +46,7 @@
  * @property bool   $no_sslverify           The flag to enable/disable SSL verification during authorization.
  * @property int    $http_request_timeout   The timeout for requests made to the IDP. Default value is 5.
  * @property bool   $allow_internal_idp     The flag to allow HTTP requests to internal/private network endpoints. Default is false.
- * @property string $identity_key           The key in the user claim array to find the user's identification data.
+ * @property string $identity_key           The claim used for the WordPress username of new users (the Username Key setting).
  * @property string $nickname_key           The key in the user claim array to find the user's nickname.
  * @property string $email_format           The key(s) in the user claim array to formulate the user's email address.
  * @property string $displayname_format     The key(s) in the user claim array to formulate the user's display name.

@@ -499,8 +499,8 @@ class OpenID_Connect_Generic_Settings_Page {
 				'disabled'    => defined( 'OIDC_ACR_VALUES' ),
 			),
 			'identity_key'     => array(
-				'title'       => __( 'Identity Key', 'daggerhart-openid-connect-generic' ),
-				'description' => __( 'Where in the user claim array to find the user\'s identification data. Possible standard values: preferred_username, name, or sub. If you\'re having trouble, use "sub".', 'daggerhart-openid-connect-generic' ),
+				'title'       => __( 'Username Key', 'daggerhart-openid-connect-generic' ),
+				'description' => __( 'The claim used for the WordPress username of new users, and for matching existing users when Identify with User Name is on. The user\'s identity is always the sub claim.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'preferred_username',
 				'type'        => 'text',
 			),

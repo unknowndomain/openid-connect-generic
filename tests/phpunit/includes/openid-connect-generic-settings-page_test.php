@@ -551,6 +551,20 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Identity Key setting is labelled Username Key, since it sets the username, not the user's identity (#714).
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_identity_key_is_labelled_username_key() {
+		$output = $this->render_settings_page( $this->create_settings_page() );
+		$users  = $this->get_tab_panel( $output, 'users' );
+
+		$this->assertStringContainsString( '<th scope="row">Username Key</th>', $users );
+		$this->assertStringContainsString( 'identity is always the sub claim.', $users );
+		$this->assertStringNotContainsString( 'Identity Key', $output );
+	}
+
+	/**
 	 * Every checkbox has clickable text beside it saying what ticking it turns on.
 	 *
 	 * @group SettingsPageTests
