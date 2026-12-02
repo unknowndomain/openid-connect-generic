@@ -42,6 +42,8 @@ defined( 'OIDC_ALTERNATE_REDIRECT_URI' ) || define( 'OIDC_ALTERNATE_REDIRECT_URI
 defined( 'OIDC_IDENTITY_KEY' ) || define( 'OIDC_IDENTITY_KEY', 'preferred_username' );
 defined( 'OIDC_IDENTIFY_WITH_USERNAME' ) || define( 'OIDC_IDENTIFY_WITH_USERNAME', 0 );
 defined( 'OIDC_EMAIL_FORMAT' ) || define( 'OIDC_EMAIL_FORMAT', '{email}' );
+defined( 'OIDC_NICKNAME_KEY' ) || define( 'OIDC_NICKNAME_KEY', 'preferred_username' );
+defined( 'OIDC_DISPLAYNAME_FORMAT' ) || define( 'OIDC_DISPLAYNAME_FORMAT', '' );
 
 // WooCommerce functions used when WooCommerce is active.
 if ( ! function_exists( 'is_wc_endpoint_url' ) ) {

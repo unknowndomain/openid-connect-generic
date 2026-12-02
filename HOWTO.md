@@ -102,6 +102,8 @@ On the settings page for this plugin (Dashboard > Settings > OpenID Connect Gene
 - Username key: `OIDC_IDENTITY_KEY` (for example 'preferred_username', 'sub' or, for Microsoft Entra ID v1, 'unique_name')
 - Identify with user name: `OIDC_IDENTIFY_WITH_USERNAME` (boolean)
 - Email formatting: `OIDC_EMAIL_FORMAT` (for example '{email}')
+- Nickname key: `OIDC_NICKNAME_KEY` (for example 'preferred_username' or 'name')
+- Display name formatting: `OIDC_DISPLAYNAME_FORMAT` (for example '{given_name} {family_name}', or '' to use the nickname)
 
 A setting set by one of these constants can't be changed on the settings page.
 

@@ -210,6 +210,8 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 			'identity_key'           => 'preferred_username',
 			'identify_with_username' => 0,
 			'email_format'           => '{email}',
+			'nickname_key'           => 'preferred_username',
+			'displayname_format'     => '',
 		);
 		update_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME, $saved );
 		define( 'OIDC_LOGIN_BUTTON_TEXT', 'Login with SSO' );
@@ -218,6 +220,8 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		define( 'OIDC_IDENTITY_KEY', 'unique_name' );
 		define( 'OIDC_IDENTIFY_WITH_USERNAME', 1 );
 		define( 'OIDC_EMAIL_FORMAT', '{unique_name}' );
+		define( 'OIDC_NICKNAME_KEY', 'name' );
+		define( 'OIDC_DISPLAYNAME_FORMAT', '{name}' );
 
 		$settings = new OpenID_Connect_Generic_Option_Settings( $saved );
 		$this->assertSame( 'Login with SSO', $settings->login_button_text );
@@ -226,6 +230,8 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( 'unique_name', $settings->identity_key );
 		$this->assertSame( 1, $settings->identify_with_username );
 		$this->assertSame( '{unique_name}', $settings->email_format );
+		$this->assertSame( 'name', $settings->nickname_key );
+		$this->assertSame( '{name}', $settings->displayname_format );
 
 		$settings->save();
 		$this->assertSame( $saved, array_intersect_key( get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ), $saved ) );

@@ -129,6 +129,8 @@ class OpenID_Connect_Generic_Option_Settings {
 		'identity_key'              => 'OIDC_IDENTITY_KEY',
 		'identify_with_username'    => 'OIDC_IDENTIFY_WITH_USERNAME',
 		'email_format'              => 'OIDC_EMAIL_FORMAT',
+		'nickname_key'              => 'OIDC_NICKNAME_KEY',
+		'displayname_format'        => 'OIDC_DISPLAYNAME_FORMAT',
 	);
 
 	/**
