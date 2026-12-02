@@ -695,6 +695,96 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving the page keeps the stored value of settings a constant sets, whatever the form sends (#721).
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_saving_keeps_stored_values_for_constants() {
+		$option = OpenID_Connect_Generic_Option_Settings::OPTION_NAME;
+		update_option(
+			$option,
+			array(
+				'client_id'       => 'stored-id',
+				'enforce_privacy' => '0',
+			)
+		);
+
+		$settings      = $this->create_settings_with_constants(
+			array(
+				'OIDC_CLIENT_ID'       => 'constant-id',
+				'OIDC_ENFORCE_PRIVACY' => 1,
+				'OIDC_CLIENT_SECRET'   => 'constant-secret',
+			)
+		);
+		$settings_page = new OpenID_Connect_Generic_Settings_Page( $settings, $this->createMock( OpenID_Connect_Generic_Option_Logger::class ) );
+
+		// A disabled text field isn't submitted, and a disabled checkbox's hidden field sends the constant's value.
+		$saved = $settings_page->sanitize_settings(
+			array(
+				'enforce_privacy' => '1',
+				'scope'           => 'openid email',
+			)
+		);
+
+		$this->assertSame( 'stored-id', $saved['client_id'] );
+		$this->assertSame( '0', $saved['enforce_privacy'] );
+		$this->assertArrayNotHasKey( 'client_secret', $saved );
+		$this->assertSame( 'openid email', $saved['scope'] );
+
+		delete_option( $option );
+	}
+
+	/**
+	 * Create settings as if the given constants were defined.
+	 *
+	 * @param array $constants Constant name => value.
+	 *
+	 * @return OpenID_Connect_Generic_Option_Settings
+	 */
+	private function create_settings_with_constants( $constants ) {
+		return new class( $constants ) extends OpenID_Connect_Generic_Option_Settings {
+			/**
+			 * The constants to treat as defined.
+			 *
+			 * @var array
+			 */
+			private $constants;
+
+			/**
+			 * Treat the given constants as defined.
+			 *
+			 * @param array $constants Constant name => value.
+			 */
+			public function __construct( $constants ) {
+				$this->constants = $constants;
+				parent::__construct( array() );
+			}
+
+			/**
+			 * Whether a constant is treated as defined.
+			 *
+			 * @param string $constant The constant's name.
+			 *
+			 * @return bool
+			 */
+			protected function is_constant_defined( $constant ) {
+				return array_key_exists( $constant, $this->constants );
+			}
+
+			/**
+			 * A treated-as-defined constant's value.
+			 *
+			 * @param string $constant The constant's name.
+			 *
+			 * @return mixed
+			 */
+			protected function get_constant_value( $constant ) {
+				return $this->constants[ $constant ];
+			}
+		};
+	}
+
+	/**
 	 * Helper to create settings page instance.
 	 *
 	 * @param array $values      Saved settings values.

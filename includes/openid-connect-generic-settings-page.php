@@ -733,7 +733,8 @@ class OpenID_Connect_Generic_Settings_Page {
 			}
 		}
 
-		return $options;
+		// Settings set by a constant aren't submitted, or are submitted with the constant's value.
+		return $this->settings->keep_stored_values_for_constants( $options );
 	}
 
 	/**

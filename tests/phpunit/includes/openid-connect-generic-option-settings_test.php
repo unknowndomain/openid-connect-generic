@@ -33,6 +33,94 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving keeps the stored value of a setting a constant sets, and never stores the constant's value (#721).
+	 *
+	 * @group OptionSettingsTests
+	 */
+	public function test_save_keeps_stored_values_for_constants() {
+		$option = OpenID_Connect_Generic_Option_Settings::OPTION_NAME;
+		update_option(
+			$option,
+			array(
+				'client_id'      => 'stored-id',
+				'enforce_privacy' => 0,
+			)
+		);
+
+		$settings = $this->create_settings_with_constants(
+			array(
+				'OIDC_CLIENT_ID'       => 'constant-id',
+				'OIDC_CLIENT_SECRET'   => 'constant-secret',
+				'OIDC_ENFORCE_PRIVACY' => 1,
+			)
+		);
+		$this->assertSame( 'constant-id', $settings->client_id );
+		$this->assertSame( 'OIDC_CLIENT_ID', $settings->get_constant( 'client_id' ) );
+		$this->assertNull( $settings->get_constant( 'scope' ) );
+
+		$settings->scope = 'openid email';
+		$settings->save();
+
+		$saved = get_option( $option );
+		$this->assertSame( 'stored-id', $saved['client_id'] );
+		$this->assertSame( 0, $saved['enforce_privacy'] );
+		$this->assertArrayNotHasKey( 'client_secret', $saved, 'A constant with no stored value is not saved.' );
+		$this->assertSame( 'openid email', $saved['scope'] );
+
+		delete_option( $option );
+	}
+
+	/**
+	 * Create settings as if the given constants were defined.
+	 *
+	 * @param array $constants Constant name => value.
+	 *
+	 * @return OpenID_Connect_Generic_Option_Settings
+	 */
+	private function create_settings_with_constants( $constants ) {
+		return new class( $constants ) extends OpenID_Connect_Generic_Option_Settings {
+			/**
+			 * The constants to treat as defined.
+			 *
+			 * @var array
+			 */
+			private $constants;
+
+			/**
+			 * Treat the given constants as defined.
+			 *
+			 * @param array $constants Constant name => value.
+			 */
+			public function __construct( $constants ) {
+				$this->constants = $constants;
+				parent::__construct( array() );
+			}
+
+			/**
+			 * Whether a constant is treated as defined.
+			 *
+			 * @param string $constant The constant's name.
+			 *
+			 * @return bool
+			 */
+			protected function is_constant_defined( $constant ) {
+				return array_key_exists( $constant, $this->constants );
+			}
+
+			/**
+			 * A treated-as-defined constant's value.
+			 *
+			 * @param string $constant The constant's name.
+			 *
+			 * @return mixed
+			 */
+			protected function get_constant_value( $constant ) {
+				return $this->constants[ $constant ];
+			}
+		};
+	}
+
+	/**
 	 * Test plugin option settings get_option_name() method.
 	 *
 	 * @group ClientTests
@@ -69,7 +157,7 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that OIDC_PASSWORD_LOGIN_ROLES overrides the saved roles and isn't saved.
+	 * Test that OIDC_PASSWORD_LOGIN_ROLES overrides the saved roles, isn't saved, and leaves the saved roles in place.
 	 *
 	 * @group OptionSettingsTests
 	 *
@@ -84,11 +172,11 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'subscriber' ), $settings->password_login_roles );
 
 		$settings->save();
-		$this->assertArrayNotHasKey( 'password_login_roles', get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ) );
+		$this->assertSame( array( 'editor' ), get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME )['password_login_roles'] );
 	}
 
 	/**
-	 * Test that OIDC_WOOCOMMERCE_LOGIN overrides the saved WooCommerce Login value and isn't saved.
+	 * Test that OIDC_WOOCOMMERCE_LOGIN overrides the saved WooCommerce Login value, isn't saved, and leaves the saved value in place.
 	 *
 	 * @group OptionSettingsTests
 	 *
@@ -103,7 +191,7 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( 'auto', $settings->woocommerce_login );
 
 		$settings->save();
-		$this->assertArrayNotHasKey( 'woocommerce_login', get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ) );
+		$this->assertSame( 'end', get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME )['woocommerce_login'] );
 	}
 
 }

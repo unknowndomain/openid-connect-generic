@@ -139,8 +139,8 @@ class OpenID_Connect_Generic_Option_Settings {
 
 		// For each defined environment variable/constant be sure the settings key is set.
 		foreach ( $this->environment_settings as $key => $constant ) {
-			if ( defined( $constant ) ) {
-				$this->__set( $key, constant( $constant ) );
+			if ( $this->is_constant_defined( $constant ) ) {
+				$this->__set( $key, $this->get_constant_value( $constant ) );
 			}
 		}
 
@@ -216,19 +216,83 @@ class OpenID_Connect_Generic_Option_Settings {
 	}
 
 	/**
+	 * Get the constant that sets a setting, if that constant is defined.
+	 *
+	 * @param string $key The setting key.
+	 *
+	 * @return string|null The constant's name, or null if no defined constant sets it.
+	 */
+	public function get_constant( $key ) {
+		if ( isset( $this->environment_settings[ $key ] ) && $this->is_constant_defined( $this->environment_settings[ $key ] ) ) {
+			return $this->environment_settings[ $key ];
+		}
+		return null;
+	}
+
+	/**
+	 * Get the settings as stored in the database, without constants or defaults.
+	 *
+	 * @return array<mixed>
+	 */
+	public function get_stored_values() {
+		return (array) get_option( $this->get_option_name(), array() );
+	}
+
+	/**
+	 * Keep the stored value of each setting a constant sets, in place of the constant's value.
+	 *
+	 * The constant's value is never written to the database, and the stored value isn't cleared,
+	 * so it's still there if the constant is removed.
+	 *
+	 * @param array<mixed> $values The settings to save.
+	 *
+	 * @return array<mixed>
+	 */
+	public function keep_stored_values_for_constants( $values ) {
+		$stored = $this->get_stored_values();
+
+		foreach ( array_keys( $this->environment_settings ) as $key ) {
+			if ( null === $this->get_constant( $key ) ) {
+				continue;
+			}
+			if ( array_key_exists( $key, $stored ) ) {
+				$values[ $key ] = $stored[ $key ];
+			} else {
+				unset( $values[ $key ] );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * Whether a constant is defined.
+	 *
+	 * @param string $constant The constant's name.
+	 *
+	 * @return bool
+	 */
+	protected function is_constant_defined( $constant ) {
+		return defined( $constant );
+	}
+
+	/**
+	 * Get a constant's value.
+	 *
+	 * @param string $constant The constant's name.
+	 *
+	 * @return mixed
+	 */
+	protected function get_constant_value( $constant ) {
+		return constant( $constant );
+	}
+
+	/**
 	 * Save the plugin options to the WordPress options table.
 	 *
 	 * @return void
 	 */
 	public function save() {
-
-		// For each defined environment variable/constant be sure it isn't saved to the database.
-		foreach ( $this->environment_settings as $key => $constant ) {
-			if ( defined( $constant ) ) {
-				$this->__unset( $key );
-			}
-		}
-
-		update_option( $this->get_option_name(), $this->values );
+		update_option( $this->get_option_name(), $this->keep_stored_values_for_constants( $this->values ) );
 	}
 }
