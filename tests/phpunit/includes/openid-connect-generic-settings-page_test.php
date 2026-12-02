@@ -366,6 +366,8 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function render_settings_page( $settings_page ) {
+		// As on a real request for the page, which get_admin_page_title() reads for the heading.
+		$GLOBALS['plugin_page'] = 'openid-connect-generic-settings';
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$settings_page->admin_init();
 		ob_start();
