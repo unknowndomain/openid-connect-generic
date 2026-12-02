@@ -36,6 +36,12 @@ defined( 'OIDC_REDIRECT_ON_LOGOUT' ) || define( 'OIDC_REDIRECT_ON_LOGOUT', 1 );
 defined( 'OIDC_ACR_VALUES' ) || define( 'OIDC_ACR_VALUES', '' );
 defined( 'OIDC_ENABLE_LOGGING' ) || define( 'OIDC_ENABLE_LOGGING', 0 );
 defined( 'OIDC_LOG_LIMIT' ) || define( 'OIDC_LOG_LIMIT', 1000 );
+defined( 'OIDC_LOGIN_BUTTON_TEXT' ) || define( 'OIDC_LOGIN_BUTTON_TEXT', '' );
+defined( 'OIDC_LOGIN_BUTTON_ICON' ) || define( 'OIDC_LOGIN_BUTTON_ICON', '' );
+defined( 'OIDC_ALTERNATE_REDIRECT_URI' ) || define( 'OIDC_ALTERNATE_REDIRECT_URI', 0 );
+defined( 'OIDC_IDENTITY_KEY' ) || define( 'OIDC_IDENTITY_KEY', 'preferred_username' );
+defined( 'OIDC_IDENTIFY_WITH_USERNAME' ) || define( 'OIDC_IDENTIFY_WITH_USERNAME', 0 );
+defined( 'OIDC_EMAIL_FORMAT' ) || define( 'OIDC_EMAIL_FORMAT', '{email}' );
 
 // WooCommerce functions used when WooCommerce is active.
 if ( ! function_exists( 'is_wc_endpoint_url' ) ) {

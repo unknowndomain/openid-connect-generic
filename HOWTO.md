@@ -96,6 +96,18 @@ On the settings page for this plugin (Dashboard > Settings > OpenID Connect Gene
 - Password login: `OIDC_PASSWORD_LOGIN` ('' for allowed for everyone, 'linked' or 'roles')
 - Roles allowed to use a password: `OIDC_PASSWORD_LOGIN_ROLES` (array of role names, for example `array( 'subscriber', 'customer' )`, plus `'_no_role'` to allow users with no role)
 - Back-channel logout: `OIDC_BACKCHANNEL_LOGOUT` (boolean)
+- Login button text: `OIDC_LOGIN_BUTTON_TEXT` ('' for the default text)
+- Login button icon: `OIDC_LOGIN_BUTTON_ICON` (URL of a PNG or SVG, or '' for no icon)
+- Alternate redirect URI: `OIDC_ALTERNATE_REDIRECT_URI` (boolean; flush rewrite rules after changing it, by saving the Permalinks settings page)
+- Username key: `OIDC_IDENTITY_KEY` (for example 'preferred_username', 'sub' or, for Microsoft Entra ID v1, 'unique_name')
+- Identify with user name: `OIDC_IDENTIFY_WITH_USERNAME` (boolean)
+- Email formatting: `OIDC_EMAIL_FORMAT` (for example '{email}')
+
+A setting set by one of these constants can't be changed on the settings page.
+
+To hide the "Import from Discovery Document" option on the settings page, for example when the endpoints are set by
+constants, define `OIDC_HIDE_DISCOVERY_IMPORT` as `true`, or return `false` from the
+`openid-connect-generic-show-discovery-import` filter.
 
 ## Hooks
 

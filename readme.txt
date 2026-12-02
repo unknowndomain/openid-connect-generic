@@ -91,6 +91,8 @@ SECURITY UPDATE: 3.11.x branch - Fixes authentication vulnerabilities including 
 * Fix: With Alternate Redirect URI enabled, sites with WordPress in a subdirectory (such as Bedrock) sent a callback URL under the WordPress directory, which returned a 404. The callback URL is now relative to the site's home URL (#666). Affected sites see an admin notice with the old and new redirect URIs after updating.
 * Feature: New `openid-connect-generic-redirect-uri` filter to change the redirect URI sent to the identity provider.
 * Feature: New Shortcode Only login type, which leaves the login button off the login page while the `[openid_connect_generic_login_button]` shortcode still works (#621).
+* Feature: Login Button Text, Login Button Icon, Alternate Redirect URI, Username Key, Identify with User Name and Email Formatting can be set with the `OIDC_LOGIN_BUTTON_TEXT`, `OIDC_LOGIN_BUTTON_ICON`, `OIDC_ALTERNATE_REDIRECT_URI`, `OIDC_IDENTITY_KEY`, `OIDC_IDENTIFY_WITH_USERNAME` and `OIDC_EMAIL_FORMAT` constants.
+* Feature: Define `OIDC_HIDE_DISCOVERY_IMPORT` as `true`, or use the new `openid-connect-generic-show-discovery-import` filter, to hide the discovery document import on the settings page.
 
 = 3.11.6 =
 

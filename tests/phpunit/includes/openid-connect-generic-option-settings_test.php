@@ -194,4 +194,41 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( 'end', get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME )['woocommerce_login'] );
 	}
 
+	/**
+	 * Test that the newer OIDC_* constants override saved values, aren't saved, and leave the saved values in place.
+	 *
+	 * @group OptionSettingsTests
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_newer_constants_override_saved_values() {
+		$saved = array(
+			'login_button_text'      => 'Saved text',
+			'login_button_icon'      => 'https://example.com/saved.png',
+			'alternate_redirect_uri' => 0,
+			'identity_key'           => 'preferred_username',
+			'identify_with_username' => 0,
+			'email_format'           => '{email}',
+		);
+		update_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME, $saved );
+		define( 'OIDC_LOGIN_BUTTON_TEXT', 'Login with SSO' );
+		define( 'OIDC_LOGIN_BUTTON_ICON', 'https://example.com/sso.svg' );
+		define( 'OIDC_ALTERNATE_REDIRECT_URI', 1 );
+		define( 'OIDC_IDENTITY_KEY', 'unique_name' );
+		define( 'OIDC_IDENTIFY_WITH_USERNAME', 1 );
+		define( 'OIDC_EMAIL_FORMAT', '{unique_name}' );
+
+		$settings = new OpenID_Connect_Generic_Option_Settings( $saved );
+		$this->assertSame( 'Login with SSO', $settings->login_button_text );
+		$this->assertSame( 'https://example.com/sso.svg', $settings->login_button_icon );
+		$this->assertSame( 1, $settings->alternate_redirect_uri );
+		$this->assertSame( 'unique_name', $settings->identity_key );
+		$this->assertSame( 1, $settings->identify_with_username );
+		$this->assertSame( '{unique_name}', $settings->email_format );
+
+		$settings->save();
+		$this->assertSame( $saved, array_intersect_key( get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ), $saved ) );
+	}
+
 }

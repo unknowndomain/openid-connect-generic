@@ -993,4 +993,90 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/<option value="auto"\s+selected=\'selected\'>/', $output );
 	}
 
+	/**
+	 * Test that the discovery document import is shown by default.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_discovery_import_shown_by_default() {
+		$output = $this->render_settings_page( $this->create_settings_page() );
+
+		$this->assertStringContainsString( 'oidc_discovery_url', $output );
+	}
+
+	/**
+	 * Test that OIDC_HIDE_DISCOVERY_IMPORT hides the discovery document import and ignores a posted import.
+	 *
+	 * @group SettingsPageTests
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_discovery_import_hidden_by_constant() {
+		define( 'OIDC_HIDE_DISCOVERY_IMPORT', true );
+		$requested = false;
+		add_filter(
+			'pre_http_request',
+			function ( $response ) use ( &$requested ) {
+				$requested = true;
+				return $response;
+			}
+		);
+		$_POST['oidc_discovery_submit'] = '1';
+		$_POST['oidc_discovery_nonce']  = wp_create_nonce( 'oidc_discovery_import' );
+		$_POST['oidc_discovery_url']    = 'https://idp.example.com/.well-known/openid-configuration';
+
+		$output = $this->render_settings_page( $this->create_settings_page() );
+		unset( $_POST['oidc_discovery_submit'], $_POST['oidc_discovery_nonce'], $_POST['oidc_discovery_url'] );
+
+		$this->assertStringNotContainsString( 'oidc_discovery_url', $output );
+		$this->assertStringNotContainsString( 'Importing a discovery document', $output );
+		$this->assertFalse( $requested, 'A posted discovery import is ignored.' );
+	}
+
+	/**
+	 * Test that the openid-connect-generic-show-discovery-import filter hides the discovery document import.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_discovery_import_hidden_by_filter() {
+		add_filter( 'openid-connect-generic-show-discovery-import', '__return_false' );
+		$output = $this->render_settings_page( $this->create_settings_page() );
+		remove_filter( 'openid-connect-generic-show-discovery-import', '__return_false' );
+
+		$this->assertStringNotContainsString( 'oidc_discovery_url', $output );
+	}
+
+	/**
+	 * Test that the fields for the newer OIDC_* constants are locked when their constants are set.
+	 *
+	 * @group SettingsPageTests
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_newer_constants_lock_their_fields() {
+		$constants = array(
+			'login_button_text'      => 'OIDC_LOGIN_BUTTON_TEXT',
+			'login_button_icon'      => 'OIDC_LOGIN_BUTTON_ICON',
+			'alternate_redirect_uri' => 'OIDC_ALTERNATE_REDIRECT_URI',
+			'identity_key'           => 'OIDC_IDENTITY_KEY',
+			'identify_with_username' => 'OIDC_IDENTIFY_WITH_USERNAME',
+			'email_format'           => 'OIDC_EMAIL_FORMAT',
+		);
+		define( 'OIDC_LOGIN_BUTTON_TEXT', 'Login with SSO' );
+		define( 'OIDC_LOGIN_BUTTON_ICON', 'https://example.com/sso.svg' );
+		define( 'OIDC_ALTERNATE_REDIRECT_URI', 0 );
+		define( 'OIDC_IDENTITY_KEY', 'unique_name' );
+		define( 'OIDC_IDENTIFY_WITH_USERNAME', 1 );
+		define( 'OIDC_EMAIL_FORMAT', '{unique_name}' );
+
+		$fields = $this->call_private_method( $this->create_settings_page(), 'get_settings_fields' );
+
+		foreach ( $constants as $key => $constant ) {
+			$this->assertTrue( $fields[ $key ]['disabled'], "{$key} is locked." );
+			$this->assertSame( $constant, $fields[ $key ]['constant'] );
+		}
+	}
+
 }

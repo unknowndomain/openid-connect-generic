@@ -786,8 +786,12 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * @return void
 	 */
 	public function settings_page() {
+		$show_discovery_import = $this->show_discovery_import();
+
 		// Handle discovery form submission before any output.
-		$this->handle_discovery_import();
+		if ( $show_discovery_import ) {
+			$this->handle_discovery_import();
+		}
 
 		wp_enqueue_style( 'daggerhart-openid-connect-generic-admin', plugin_dir_url( __DIR__ ) . 'css/styles-admin.css', array(), OpenID_Connect_Generic::VERSION, 'all' );
 		wp_enqueue_script( 'daggerhart-openid-connect-generic-admin', plugin_dir_url( __DIR__ ) . 'js/settings-page.js', array(), OpenID_Connect_Generic::VERSION, true );
@@ -807,7 +811,9 @@ class OpenID_Connect_Generic_Settings_Page {
 			<div class="oidc-tab-panel" data-oidc-tab-panel="connection">
 				<?php
 				// Outside the settings form: the discovery import is a form of its own, and the Redirect URI is never saved.
-				$this->render_discovery_form();
+				if ( $show_discovery_import ) {
+					$this->render_discovery_form();
+				}
 				$this->render_redirect_uri();
 				?>
 			</div>
@@ -1194,7 +1200,31 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * @return void
 	 */
 	public function endpoint_settings_description() {
-		esc_html_e( 'Where to reach your identity provider. Importing a discovery document fills these in.', 'daggerhart-openid-connect-generic' );
+		if ( $this->show_discovery_import() ) {
+			esc_html_e( 'Where to reach your identity provider. Importing a discovery document fills these in.', 'daggerhart-openid-connect-generic' );
+		} else {
+			esc_html_e( 'Where to reach your identity provider.', 'daggerhart-openid-connect-generic' );
+		}
+	}
+
+	/**
+	 * Whether the settings page offers to import settings from a discovery document.
+	 *
+	 * Sites that set their endpoints with OIDC_* constants, or don't want admins changing them,
+	 * can hide it by defining OIDC_HIDE_DISCOVERY_IMPORT as true, or with the
+	 * 'openid-connect-generic-show-discovery-import' filter.
+	 *
+	 * @return bool
+	 */
+	public function show_discovery_import() {
+		$show = ! ( defined( 'OIDC_HIDE_DISCOVERY_IMPORT' ) && boolval( constant( 'OIDC_HIDE_DISCOVERY_IMPORT' ) ) );
+
+		/**
+		 * Filter whether the settings page offers the discovery document import.
+		 *
+		 * @param bool $show True to show the import, false to hide it.
+		 */
+		return (bool) apply_filters( 'openid-connect-generic-show-discovery-import', $show );
 	}
 
 	/**
