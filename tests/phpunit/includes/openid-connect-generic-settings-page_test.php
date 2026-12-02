@@ -695,6 +695,37 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A field a constant sets is disabled and says which constant sets it, from the same list the plugin reads (#721).
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_fields_set_by_constants_say_so() {
+		$settings      = $this->create_settings_with_constants(
+			array(
+				'OIDC_CLIENT_ID'       => 'constant-id',
+				'OIDC_CLIENT_SECRET'   => 'constant-secret',
+				'OIDC_ENFORCE_PRIVACY' => 1,
+				'OIDC_LOGIN_TYPE'      => 'auto',
+			)
+		);
+		$settings->login_button_icon = '';
+		$settings_page               = new OpenID_Connect_Generic_Settings_Page( $settings, $this->createMock( OpenID_Connect_Generic_Option_Logger::class ) );
+		$output                      = $this->render_settings_page( $settings_page );
+
+		$this->assertSame( 1, preg_match( '/<input type="text"\s+id="client_id"[^>]*\sdisabled[^>]*>/', $output ) );
+		$this->assertSame( 1, preg_match( '/<input type="checkbox"\s+id="enforce_privacy"[^>]*disabled="disabled"/', $output ) );
+		$this->assertSame( 1, preg_match( '/<select[^>]*id="login_type"[^>]*\sdisabled/', $output ) );
+		foreach ( array( 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_ENFORCE_PRIVACY', 'OIDC_LOGIN_TYPE' ) as $constant ) {
+			$this->assertStringContainsString( 'Set by the <code>' . $constant . '</code> constant.', $output );
+		}
+		$this->assertStringNotContainsString( 'constant-secret', $output );
+
+		// Settings no constant sets stay editable.
+		$this->assertSame( 0, preg_match( '/<input type="text"\s+id="scope"[^>]*\sdisabled/', $output ) );
+		$this->assertStringNotContainsString( 'OIDC_CLIENT_SCOPE', $output );
+	}
+
+	/**
 	 * Saving the page keeps the stored value of settings a constant sets, whatever the form sends (#721).
 	 *
 	 * @group SettingsPageTests

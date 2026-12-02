@@ -394,7 +394,6 @@ class OpenID_Connect_Generic_Settings_Page {
 					'auto'      => __( 'Auto Login - SSO', 'daggerhart-openid-connect-generic' ),
 					'shortcode' => __( 'Shortcode Only', 'daggerhart-openid-connect-generic' ),
 				),
-				'disabled'    => defined( 'OIDC_LOGIN_TYPE' ),
 			),
 			'login_button_text' => array(
 				'title'       => __( 'Login Button Text', 'daggerhart-openid-connect-generic' ),
@@ -418,7 +417,6 @@ class OpenID_Connect_Generic_Settings_Page {
 					'end'   => __( 'Bottom of the login form', 'daggerhart-openid-connect-generic' ),
 					'auto'  => __( 'Auto Login - SSO', 'daggerhart-openid-connect-generic' ),
 				),
-				'disabled'    => defined( 'OIDC_WOOCOMMERCE_LOGIN' ),
 				'section'     => 'login_settings',
 				// Without WooCommerce the setting does nothing, so it isn't shown.
 				'hidden'      => ! $this->is_woocommerce_active(),
@@ -428,63 +426,54 @@ class OpenID_Connect_Generic_Settings_Page {
 				'description' => __( 'The ID this client will be recognized as when connecting the to Identity provider server.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'my-wordpress-client-id',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_CLIENT_ID' ),
 			),
 			'client_secret'     => array(
 				'title'       => __( 'Client Secret Key', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Arbitrary secret key the server expects from this client. Can be anything, but should be very unique.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'text',
 				'secret'      => true,
-				'disabled'    => defined( 'OIDC_CLIENT_SECRET' ),
 			),
 			'scope'             => array(
 				'title'       => __( 'OpenID Scope', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Space separated list of scopes this client should access.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'email profile openid offline_access',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_CLIENT_SCOPE' ),
 			),
 			'endpoint_login'    => array(
 				'title'       => __( 'Login Endpoint URL', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identify provider authorization endpoint.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com/oauth2/authorize',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ENDPOINT_LOGIN_URL' ),
 			),
 			'endpoint_userinfo' => array(
 				'title'       => __( 'Userinfo Endpoint URL', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identify provider User information endpoint.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com/oauth2/UserInfo',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ENDPOINT_USERINFO_URL' ),
 			),
 			'endpoint_token'    => array(
 				'title'       => __( 'Token Validation Endpoint URL', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identify provider token endpoint.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com/oauth2/token',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ENDPOINT_TOKEN_URL' ),
 			),
 			'endpoint_end_session'    => array(
 				'title'       => __( 'End Session Endpoint URL', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identify provider logout endpoint.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com/oauth2/logout',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ENDPOINT_LOGOUT_URL' ),
 			),
 			'endpoint_jwks' => array(
 				'title'       => __( 'JWKS URI', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identity provider JWKS (JSON Web Key Set) endpoint for JWT signature verification. Usually found at /.well-known/jwks.json', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com/.well-known/jwks.json',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ENDPOINT_JWKS_URL' ),
 			),
 			'issuer' => array(
 				'title'       => __( 'Issuer', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Identity provider issuer URL for JWT validation. If not set, the issuer will be automatically derived from the Login Endpoint URL. Only configure this if your IDP uses a different issuer than the base URL of the login endpoint. For Microsoft Entra ID multitenant apps, use https://login.microsoftonline.com/{tenantid}/v2.0: {tenantid} is replaced with the tenant ID from each token.', 'daggerhart-openid-connect-generic' ),
 				'example'     => 'https://example.com',
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ISSUER' ),
 			),
 			'jwks_cache_ttl' => array(
 				'title'       => __( 'JWKS Cache TTL (seconds)', 'daggerhart-openid-connect-generic' ),
@@ -496,7 +485,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				'title'       => __( 'ACR values', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Use a specific defined authentication contract from the IDP - optional.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'text',
-				'disabled'    => defined( 'OIDC_ACR_VALUES' ),
 			),
 			'identity_key'     => array(
 				'title'       => __( 'Username Key', 'daggerhart-openid-connect-generic' ),
@@ -515,7 +503,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				'label'       => __( 'Only show the site to logged in users', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Everyone else is sent to log in first.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_ENFORCE_PRIVACY' ),
 			),
 			'password_login'    => array(
 				'title'       => __( 'Password Login', 'daggerhart-openid-connect-generic' ),
@@ -526,7 +513,6 @@ class OpenID_Connect_Generic_Settings_Page {
 					'linked' => __( 'Blocked for users linked to the identity provider', 'daggerhart-openid-connect-generic' ),
 					'roles'  => __( 'Blocked except for the roles below', 'daggerhart-openid-connect-generic' ),
 				),
-				'disabled'    => defined( 'OIDC_PASSWORD_LOGIN' ),
 				'section'     => 'authorization_settings',
 			),
 			'password_login_roles' => array(
@@ -536,7 +522,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				'options'     => array_map( 'translate_user_role', wp_roles()->get_names() ) + array(
 					OpenID_Connect_Generic_Login_Form::NO_ROLE => __( 'Users with no role', 'daggerhart-openid-connect-generic' ),
 				),
-				'disabled'    => defined( 'OIDC_PASSWORD_LOGIN_ROLES' ),
 				'section'     => 'authorization_settings',
 			),
 			'alternate_redirect_uri'   => array(
@@ -579,7 +564,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				'label'       => __( 'Send a PKCE code challenge with each login', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Uses S256, as OAuth 2.0 security guidance recommends. Most IDPs support it. Turn it off only if your IDP rejects logins with it.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_ENABLE_PKCE' ),
 			),
 			'token_refresh_enable'   => array(
 				'title'       => __( 'Enable Refresh Token', 'daggerhart-openid-connect-generic' ),
@@ -606,7 +590,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				'label'       => __( 'Link to existing WordPress users', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If a WordPress account already exists with the same identity as a newly-authenticated user over OpenID Connect, login as that user instead of generating an error.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_LINK_EXISTING_USERS' ),
 			),
 			'link_unverified_users'   => array(
 				'title'       => __( 'Link Users Without Verified Email', 'daggerhart-openid-connect-generic' ),
@@ -614,28 +597,24 @@ class OpenID_Connect_Generic_Settings_Page {
 				// translators: %1$s HTML tags for layout/styles (strong tag start with warning class), %2$s closing HTML tag for styles.
 				'description' => sprintf( __( 'Allow Link Existing Users to link an account when the IDP does not confirm the email address is verified (for example, Microsoft Entra ID), or when Identify with User Name is checked. Accounts are never linked when the IDP says the email is not verified. %1$sOnly enable this if your IDP prevents people from using an email address or user name that belongs to someone else. Otherwise anyone at the IDP could log in as an existing WordPress user, including administrators.%2$s', 'daggerhart-openid-connect-generic' ), '<br><strong class="oidc-warning">', '</strong>' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_LINK_UNVERIFIED_USERS' ),
 			),
 			'create_if_does_not_exist'   => array(
 				'title'       => __( 'Create user if does not exist', 'daggerhart-openid-connect-generic' ),
 				'label'       => __( 'Create a WordPress user for new identities', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If the user identity is not linked to an existing WordPress user, it is created. If this setting is not enabled, and if the user authenticates with an account which is not linked to an existing WordPress user, then the authentication will fail.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_CREATE_IF_DOES_NOT_EXIST' ),
 			),
 			'redirect_user_back'   => array(
 				'title'       => __( 'Redirect Back to Origin Page', 'daggerhart-openid-connect-generic' ),
 				'label'       => __( 'Return users to the page they logged in from', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'After a successful OpenID Connect authentication, this will redirect the user back to the page on which they clicked the OpenID Connect login button. This will cause the login process to proceed in a traditional WordPress fashion. For example, users logging in through the default wp-login.php page would end up on the WordPress Dashboard and users logging in through the WooCommerce "My Account" page would end up on their account page.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_REDIRECT_USER_BACK' ),
 			),
 			'backchannel_logout'   => array(
 				'title'       => __( 'Back-Channel Logout', 'daggerhart-openid-connect-generic' ),
 				'label'       => __( 'Log users out when the identity provider ends their session', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'For example when they log out elsewhere or their account is disabled. Give the identity provider the Back-Channel Logout URL from the URLs tab.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_BACKCHANNEL_LOGOUT' ),
 				'section'     => 'session_settings',
 			),
 			'redirect_on_logout'   => array(
@@ -643,22 +622,28 @@ class OpenID_Connect_Generic_Settings_Page {
 				'label'       => __( 'Send users to the login page when their session expires', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'When enabled, this will automatically redirect the user back to the WordPress login page if their access token has expired.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_REDIRECT_ON_LOGOUT' ),
 			),
 			'enable_logging'    => array(
 				'title'       => __( 'Enable Logging', 'daggerhart-openid-connect-generic' ),
 				'label'       => __( 'Keep a debug log', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Very simple log messages for debugging purposes.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
-				'disabled'    => defined( 'OIDC_ENABLE_LOGGING' ),
 			),
 			'log_limit'         => array(
 				'title'       => __( 'Log Limit', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Number of items to keep in the log. These logs are stored as an option in the database, so space is limited.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'number',
-				'disabled'    => defined( 'OIDC_LOG_LIMIT' ),
 			),
 		);
+
+		// A setting an OIDC_* constant sets can't be changed here, so its field is disabled and says which constant sets it.
+		foreach ( $fields as $key => $field ) {
+			$constant = $this->settings->get_constant( $key );
+			if ( null !== $constant ) {
+				$fields[ $key ]['disabled'] = true;
+				$fields[ $key ]['constant'] = $constant;
+			}
+		}
 
 		return apply_filters( 'openid-connect-generic-settings-fields', $this->arrange_fields( $fields ) );
 	}
@@ -1033,7 +1018,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				class="large-text disabled"
 				disabled
 				autocomplete="off"
-				placeholder="<?php esc_attr_e( 'Set in the site configuration', 'daggerhart-openid-connect-generic' ); ?>"
 				value="">
 			<?php
 			$this->do_field_description( $field );
@@ -1159,6 +1143,19 @@ class OpenID_Connect_Generic_Settings_Page {
 			<?php if ( isset( $field['example'] ) ) : ?>
 				<br/><strong><?php esc_html_e( 'Example', 'daggerhart-openid-connect-generic' ); ?>: </strong>
 				<code><?php print esc_html( $field['example'] ); ?></code>
+			<?php endif; ?>
+			<?php if ( ! empty( $field['constant'] ) ) : ?>
+				<br/><strong class="oidc-constant">
+					<?php
+					print wp_kses_post(
+						sprintf(
+							// translators: %s is the name of a PHP constant, such as OIDC_CLIENT_ID.
+							esc_html__( 'Set by the %s constant.', 'daggerhart-openid-connect-generic' ),
+							'<code>' . esc_html( $field['constant'] ) . '</code>'
+						)
+					);
+					?>
+				</strong>
 			<?php endif; ?>
 		</p>
 		<?php
