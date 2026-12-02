@@ -1158,13 +1158,15 @@ class OpenID_Connect_Generic_Settings_Page {
 	 */
 	public function do_secret_field( $field ) {
 		if ( ! empty( $field['disabled'] ) && boolval( $field['disabled'] ) === true ) {
+			// Show dots so it's clear a secret is set, using a stand-in rather than the secret.
+			$is_set = '' !== (string) $this->settings->{ $field['key'] };
 			?>
 			<input type="password"
 				id="<?php print esc_attr( $field['key'] ); ?>"
 				class="large-text disabled"
 				disabled
 				autocomplete="off"
-				value="">
+				value="<?php print $is_set ? 'secret' : ''; ?>">
 			<?php
 			$this->do_field_description( $field );
 			return;

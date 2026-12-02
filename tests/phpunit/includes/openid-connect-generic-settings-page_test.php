@@ -661,9 +661,23 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		$output = ob_get_clean();
 
 		$this->assertStringNotContainsString( 'constant-secret', $output );
+		$this->assertStringContainsString( 'value="secret"', $output, 'A stand-in shows the secret is set.' );
 		$this->assertStringNotContainsString( 'name=', $output );
 		$this->assertStringNotContainsString( 'oidc-secret-toggle', $output );
 		$this->assertStringContainsString( 'disabled', $output );
+
+		// An empty secret looks empty.
+		$settings_page = $this->create_settings_page( array( 'client_secret' => '' ) );
+		ob_start();
+		$settings_page->do_secret_field(
+			array(
+				'key'         => 'client_secret',
+				'name'        => 'openid_connect_generic_settings[client_secret]',
+				'description' => '',
+				'disabled'    => true,
+			)
+		);
+		$this->assertStringContainsString( 'value=""', ob_get_clean() );
 	}
 
 	/**
