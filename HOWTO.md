@@ -107,6 +107,9 @@ On the settings page for this plugin (Dashboard > Settings > OpenID Connect Gene
 
 A setting set by one of these constants can't be changed on the settings page.
 
+The settings page lists every constant, the values it takes, and which are set on your site, under **Help > Constants**
+at the top right of the page.
+
 To hide the "Import from Discovery Document" option on the settings page, for example when the endpoints are set by
 constants, define `OIDC_HIDE_DISCOVERY_IMPORT` as `true`, or return `false` from the
 `openid-connect-generic-show-discovery-import` filter.

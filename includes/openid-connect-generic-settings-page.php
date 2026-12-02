@@ -123,13 +123,153 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * @return void
 	 */
 	public function admin_menu() {
-		add_options_page(
+		$hook = add_options_page(
 			__( 'OpenID Connect Client', 'daggerhart-openid-connect-generic' ),
 			__( 'OpenID Connect Client', 'daggerhart-openid-connect-generic' ),
 			'manage_options',
 			$this->options_page_name,
 			array( $this, 'settings_page' )
 		);
+
+		if ( $hook ) {
+			add_action( 'load-' . $hook, array( $this, 'add_help_tabs' ) );
+		}
+	}
+
+	/**
+	 * Add the settings page's tabs to the WordPress Help panel.
+	 *
+	 * @return void
+	 */
+	public function add_help_tabs() {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		$screen->add_help_tab(
+			array(
+				'id'      => 'oidc-constants',
+				'title'   => __( 'Constants', 'daggerhart-openid-connect-generic' ),
+				'content' => $this->get_constants_help(),
+			)
+		);
+	}
+
+	/**
+	 * Get the Help panel's list of the constants that set settings.
+	 *
+	 * Says which constants this site defines, never their values.
+	 *
+	 * @return string HTML.
+	 */
+	public function get_constants_help() {
+		$rows      = array();
+		$constants = $this->settings->get_constants();
+
+		// In the order the settings page shows them.
+		foreach ( $this->settings_fields as $key => $field ) {
+			if ( isset( $constants[ $key ] ) ) {
+				$rows[] = array(
+					'constant' => $constants[ $key ],
+					'setting'  => $field['title'] ?? $key,
+					'value'    => $this->describe_constant_value( $field ),
+					'set'      => null !== $this->settings->get_constant( $key ),
+				);
+				unset( $constants[ $key ] );
+			}
+		}
+
+		// Any a filter removed from the page.
+		foreach ( $constants as $key => $constant ) {
+			$rows[] = array(
+				'constant' => $constant,
+				'setting'  => $key,
+				'value'    => '',
+				'set'      => null !== $this->settings->get_constant( $key ),
+			);
+		}
+
+		$rows[] = array(
+			'constant' => 'OIDC_HIDE_DISCOVERY_IMPORT',
+			'setting'  => __( 'Hide Import from Discovery Document', 'daggerhart-openid-connect-generic' ),
+			'value'    => __( 'true or false', 'daggerhart-openid-connect-generic' ),
+			'set'      => defined( 'OIDC_HIDE_DISCOVERY_IMPORT' ),
+		);
+
+		ob_start();
+		?>
+		<p>
+			<?php
+			echo wp_kses_post(
+				sprintf(
+					/* translators: %s: wp-config.php */
+					__( 'Define these in %s to set a setting there instead of on this page. A setting set by a constant can\'t be changed here.', 'daggerhart-openid-connect-generic' ),
+					'<code>wp-config.php</code>'
+				)
+			);
+			?>
+		</p>
+		<div class="oidc-constants-help">
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Constant', 'daggerhart-openid-connect-generic' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Setting', 'daggerhart-openid-connect-generic' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Value', 'daggerhart-openid-connect-generic' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Set on this site', 'daggerhart-openid-connect-generic' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $rows as $row ) : ?>
+					<tr>
+						<td><code><?php echo esc_html( $row['constant'] ); ?></code></td>
+						<td><?php echo esc_html( $row['setting'] ); ?></td>
+						<td><?php echo wp_kses( $row['value'], array( 'code' => array() ) ); ?></td>
+						<td><?php echo $row['set'] ? esc_html__( 'Yes', 'daggerhart-openid-connect-generic' ) : '&mdash;'; ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Describe the value a setting's constant takes, from the setting's field.
+	 *
+	 * @param array $field The setting's field.
+	 *
+	 * @return string HTML.
+	 */
+	private function describe_constant_value( $field ) {
+		$codes = function ( $keys ) {
+			return implode(
+				', ',
+				array_map(
+					function ( $key ) {
+						return '<code>' . esc_html( var_export( (string) $key, true ) ) . '</code>'; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+					},
+					$keys
+				)
+			);
+		};
+
+		switch ( $field['type'] ?? 'text' ) {
+			case 'checkbox':
+				return __( '1 or 0', 'daggerhart-openid-connect-generic' );
+			case 'number':
+				return __( 'A number', 'daggerhart-openid-connect-generic' );
+			case 'select':
+				/* translators: %s: the allowed values. */
+				return sprintf( __( 'One of %s', 'daggerhart-openid-connect-generic' ), $codes( array_keys( $field['options'] ?? array() ) ) );
+			case 'checkboxes':
+				/* translators: %s: the allowed values. */
+				return sprintf( __( 'An array of any of %s', 'daggerhart-openid-connect-generic' ), $codes( array_keys( $field['options'] ?? array() ) ) );
+			default:
+				return __( 'Text', 'daggerhart-openid-connect-generic' );
+		}
 	}
 
 	/**

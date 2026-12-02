@@ -726,6 +726,35 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Help panel lists every constant, the values it takes and which are set, never their values (#721).
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_help_panel_lists_constants() {
+		$settings      = $this->create_settings_with_constants(
+			array(
+				'OIDC_CLIENT_ID'     => 'constant-id',
+				'OIDC_CLIENT_SECRET' => 'constant-secret',
+			)
+		);
+		$settings_page = new OpenID_Connect_Generic_Settings_Page( $settings, $this->createMock( OpenID_Connect_Generic_Option_Logger::class ) );
+		$help          = $settings_page->get_constants_help();
+
+		foreach ( $settings->get_constants() as $constant ) {
+			$this->assertStringContainsString( '<code>' . $constant . '</code>', $help );
+		}
+		$this->assertStringContainsString( '<code>OIDC_HIDE_DISCOVERY_IMPORT</code>', $help );
+
+		$this->assertSame( 1, preg_match( '#<code>OIDC_CLIENT_ID</code></td>\s*<td>Client ID</td>\s*<td>Text</td>\s*<td>Yes</td>#', $help ) );
+		$this->assertSame( 1, preg_match( '#<code>OIDC_CLIENT_SCOPE</code></td>.*?<td>&mdash;</td>#s', $help ) );
+		$this->assertSame( 1, preg_match( '#<code>OIDC_ENFORCE_PRIVACY</code></td>\s*<td>[^<]+</td>\s*<td>1 or 0</td>#', $help ) );
+		$this->assertSame( 1, preg_match( '~<code>OIDC_LOGIN_TYPE</code></td>\s*<td>[^<]+</td>\s*<td>One of <code>&#039;button&#039;</code>, <code>&#039;auto&#039;</code>~', $help ) );
+
+		$this->assertStringNotContainsString( 'constant-id', $help );
+		$this->assertStringNotContainsString( 'constant-secret', $help );
+	}
+
+	/**
 	 * Saving the page keeps the stored value of settings a constant sets, whatever the form sends (#721).
 	 *
 	 * @group SettingsPageTests
@@ -1063,6 +1092,8 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			'identity_key'           => 'OIDC_IDENTITY_KEY',
 			'identify_with_username' => 'OIDC_IDENTIFY_WITH_USERNAME',
 			'email_format'           => 'OIDC_EMAIL_FORMAT',
+			'nickname_key'           => 'OIDC_NICKNAME_KEY',
+			'displayname_format'     => 'OIDC_DISPLAYNAME_FORMAT',
 		);
 		define( 'OIDC_LOGIN_BUTTON_TEXT', 'Login with SSO' );
 		define( 'OIDC_LOGIN_BUTTON_ICON', 'https://example.com/sso.svg' );
@@ -1070,6 +1101,8 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		define( 'OIDC_IDENTITY_KEY', 'unique_name' );
 		define( 'OIDC_IDENTIFY_WITH_USERNAME', 1 );
 		define( 'OIDC_EMAIL_FORMAT', '{unique_name}' );
+		define( 'OIDC_NICKNAME_KEY', 'name' );
+		define( 'OIDC_DISPLAYNAME_FORMAT', '{name}' );
 
 		$fields = $this->call_private_method( $this->create_settings_page(), 'get_settings_fields' );
 

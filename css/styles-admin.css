@@ -251,3 +251,22 @@
 	color: #00a32a;
 	border-color: #00a32a;
 }
+
+/* Help > Constants: a few rows at a time, scrolling under a fixed header. */
+.oidc-constants-help {
+	max-height: 18em;
+	overflow-y: auto;
+	border: 1px solid #c3c4c7;
+}
+
+.oidc-constants-help .widefat {
+	border: 0;
+}
+
+.oidc-constants-help thead th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: #fff;
+	box-shadow: inset 0 -1px 0 #c3c4c7;
+}

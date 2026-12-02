@@ -224,6 +224,15 @@ class OpenID_Connect_Generic_Option_Settings {
 	}
 
 	/**
+	 * Get every setting that a constant can set, whether or not the constant is defined.
+	 *
+	 * @return array<string,string> Setting key => constant name.
+	 */
+	public function get_constants() {
+		return $this->environment_settings;
+	}
+
+	/**
 	 * Get the constant that sets a setting, if that constant is defined.
 	 *
 	 * @param string $key The setting key.
