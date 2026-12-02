@@ -46,6 +46,35 @@
 		} );
 	} );
 
+	// A field on a hidden tab that fails validation blocks saving, and the browser can't point at it.
+	// Show its tab first. The browser reports the first invalid field, so only switch for that one.
+	var switchedForInvalid = false;
+	wrap.addEventListener( 'invalid', function ( event ) {
+		var panel = event.target.closest( '[data-oidc-tab-panel]' );
+		if ( switchedForInvalid || ! panel ) {
+			return;
+		}
+		switchedForInvalid = true;
+		setTimeout( function () {
+			switchedForInvalid = false;
+		} );
+		if ( panel.hidden ) {
+			showTab( panel.getAttribute( 'data-oidc-tab-panel' ) );
+			history.replaceState( null, '', '#' + currentTab );
+		}
+	}, true );
+
+	// Addresses that depend on the Login Type follow the field before it's saved.
+	var loginType = wrap.querySelector( 'select[name$="[login_type]"]' );
+	if ( loginType ) {
+		loginType.addEventListener( 'change', function () {
+			wrap.querySelectorAll( '[data-oidc-login-type-urls]' ).forEach( function ( input ) {
+				var urls = JSON.parse( input.getAttribute( 'data-oidc-login-type-urls' ) );
+				input.value = urls[ loginType.value ] || urls.button;
+			} );
+		} );
+	}
+
 	// Come back to the same tab after saving: the redirect after a form post keeps the URL's #tab.
 	wrap.querySelectorAll( 'form' ).forEach( function ( form ) {
 		form.addEventListener( 'submit', function () {

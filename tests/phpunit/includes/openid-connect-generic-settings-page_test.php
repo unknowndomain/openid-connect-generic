@@ -367,13 +367,13 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		$output = $this->render_settings_page( $this->create_settings_page() );
 
 		$this->assertSame( 1, substr_count( $output, 'action="options.php"' ) );
-		foreach ( array( 'client', 'urls', 'login', 'users', 'authorization', 'logs' ) as $tab ) {
+		foreach ( array( 'connection', 'urls', 'login', 'users', 'privacy', 'advanced', 'logs' ) as $tab ) {
 			$this->assertStringContainsString( 'data-oidc-tab="' . $tab . '"', $output );
 		}
 
 		$form = substr( $output, strpos( $output, 'action="options.php"' ) );
 		$form = substr( $form, 0, strpos( $form, '</form>' ) );
-		foreach ( array( 'client_id', 'login_type', 'login_button_text', 'woocommerce_login', 'identity_key', 'link_existing_users', 'backchannel_logout', 'enforce_privacy', 'password_login', 'log_limit' ) as $key ) {
+		foreach ( array( 'client_id', 'login_type', 'login_button_text', 'woocommerce_login', 'identity_key', 'link_existing_users', 'backchannel_logout', 'enforce_privacy', 'password_login', 'no_sslverify', 'log_limit' ) as $key ) {
 			$this->assertStringContainsString( 'id="' . $key . '"', $form, "{$key} is in the settings form." );
 		}
 	}
@@ -386,39 +386,46 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	public function test_settings_page_groups_settings_into_tabs() {
 		$output = $this->render_settings_page( $this->create_settings_page() );
 
-		$login = $this->get_tab_panel( $output, 'login' );
-		foreach ( array( 'login_type', 'login_button_text', 'login_button_icon', 'woocommerce_login' ) as $key ) {
-			$this->assertStringContainsString( 'id="' . $key . '"', $login, "{$key} is on the Login Button tab." );
+		$expected = array(
+			'connection' => array( 'client_id', 'client_secret', 'scope', 'acr_values', 'endpoint_login', 'endpoint_token', 'endpoint_userinfo', 'endpoint_end_session', 'endpoint_jwks', 'issuer', 'jwks_cache_ttl', 'alternate_redirect_uri' ),
+			'urls'       => array( 'redirect_uri', 'post_logout_redirect', 'backchannel_logout_url', 'login_link' ),
+			'login'      => array( 'login_type', 'login_button_text', 'login_button_icon', 'woocommerce_login', 'password_login' ),
+			'users'      => array( 'identity_key', 'identify_with_username', 'link_existing_users', 'link_unverified_users', 'create_if_does_not_exist', 'nickname_key', 'email_format', 'displayname_format', 'redirect_user_back', 'token_refresh_enable', 'backchannel_logout', 'redirect_on_logout' ),
+			'privacy'    => array( 'enforce_privacy' ),
+			'advanced'   => array( 'http_request_timeout', 'state_time_limit', 'enable_pkce', 'no_sslverify', 'allow_internal_idp' ),
+			'logs'       => array( 'enable_logging', 'log_limit' ),
+		);
+
+		foreach ( $expected as $tab => $keys ) {
+			$panel = $this->get_tab_panel( $output, $tab );
+			foreach ( $expected as $other_tab => $other_keys ) {
+				foreach ( $other_keys as $key ) {
+					if ( $other_tab === $tab ) {
+						$this->assertStringContainsString( 'id="' . $key . '"', $panel, "{$key} is on the {$tab} tab." );
+					} else {
+						$this->assertStringNotContainsString( 'id="' . $key . '"', $panel, "{$key} is not on the {$tab} tab." );
+					}
+				}
+			}
 		}
-		$this->assertStringContainsString( 'oidc-login-preview', $login );
-		$this->assertStringNotContainsString( 'id="client_id"', $login );
 
-		$users = $this->get_tab_panel( $output, 'users' );
-		foreach ( array( 'identity_key', 'nickname_key', 'link_existing_users', 'backchannel_logout' ) as $key ) {
-			$this->assertStringContainsString( 'id="' . $key . '"', $users, "{$key} is on the Users tab." );
-		}
+		$this->assertStringContainsString( 'oidc-login-preview', $this->get_tab_panel( $output, 'login' ) );
+		$this->assertStringContainsString( 'password_login_roles', $this->get_tab_panel( $output, 'login' ) );
+		$this->assertStringContainsString( '[openid_connect_generic_login_button]', $this->get_tab_panel( $output, 'login' ) );
+		$this->assertStringContainsString( '<h2>Endpoints</h2>', $this->get_tab_panel( $output, 'connection' ) );
+		$this->assertStringContainsString( '<h2>Profile</h2>', $this->get_tab_panel( $output, 'users' ) );
+		$this->assertStringContainsString( '<h2>Sessions</h2>', $this->get_tab_panel( $output, 'users' ) );
 
-		$authorization = $this->get_tab_panel( $output, 'authorization' );
-		$this->assertStringContainsString( 'id="password_login"', $authorization );
-		$this->assertStringContainsString( 'password_login_roles', $authorization );
-
-		$this->assertStringContainsString( 'id="token_refresh_enable"', $users );
-		$this->assertStringContainsString( '<h2>Profile</h2>', $users );
-		$this->assertStringContainsString( '<h2>Sessions</h2>', $users );
-
-		$client = $this->get_tab_panel( $output, 'client' );
-		$this->assertStringContainsString( 'id="client_id"', $client );
-		$this->assertStringContainsString( 'id="alternate_redirect_uri"', $client );
+		$advanced = $this->get_tab_panel( $output, 'advanced' );
+		$this->assertStringContainsString( '<h2>Development</h2>', $advanced );
+		$this->assertStringContainsString( 'for local development only', $advanced );
+		$this->assertLessThan( strpos( $advanced, 'id="no_sslverify"' ), strpos( $advanced, '<h2>Development</h2>' ) );
+		$this->assertLessThan( strpos( $advanced, '<h2>Development</h2>' ), strpos( $advanced, 'id="enable_pkce"' ) );
 
 		$urls = $this->get_tab_panel( $output, 'urls' );
 		$this->assertStringContainsString( 'value="' . esc_attr( admin_url( 'admin-ajax.php?action=openid-connect-authorize' ) ) . '"', $urls );
 		$this->assertStringContainsString( 'value="' . esc_attr( admin_url( 'admin-ajax.php?action=openid-connect-backchannel-logout' ) ) . '"', $urls );
-		$this->assertStringContainsString( 'value="' . esc_attr( home_url() ) . '"', $urls );
 		$this->assertStringContainsString( 'force_redirect=1', $urls );
-		$this->assertStringContainsString( '<h2>Endpoints</h2>', $client );
-		$this->assertStringContainsString( '<h2>Advanced</h2>', $client );
-		$this->assertStringNotContainsString( 'id="identity_key"', $client );
-		$this->assertStringNotContainsString( 'id="woocommerce_login"', $client );
 	}
 
 	/**
@@ -439,6 +446,106 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'sandbox="allow-same-origin"', $output );
 		$this->assertStringContainsString( 'data-oidc-preview-scheme="light"', $output );
 		$this->assertStringContainsString( 'data-oidc-preview-scheme="dark"', $output );
+	}
+
+	/**
+	 * Settings are shown in the order of the layout: the endpoints in the order a discovery document lists them.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_settings_page_orders_settings_by_layout() {
+		$output     = $this->render_settings_page( $this->create_settings_page() );
+		$connection = $this->get_tab_panel( $output, 'connection' );
+
+		$order = array( 'client_id', 'client_secret', 'scope', 'acr_values', 'endpoint_login', 'endpoint_token', 'endpoint_userinfo', 'endpoint_end_session', 'endpoint_jwks', 'issuer', 'jwks_cache_ttl', 'alternate_redirect_uri' );
+		$found = array();
+		foreach ( $order as $key ) {
+			$found[] = strpos( $connection, 'id="' . $key . '"' );
+		}
+		$sorted = $found;
+		sort( $sorted );
+		$this->assertSame( $sorted, $found );
+	}
+
+	/**
+	 * The Connection tab starts with the Redirect URI to copy, then the discovery import, outside the settings form.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_settings_page_connection_starts_with_redirect_uri() {
+		$output = $this->render_settings_page( $this->create_settings_page() );
+
+		$redirect  = strpos( $output, 'id="connection_redirect_uri"' );
+		$discovery = strpos( $output, 'name="oidc_discovery_url"' );
+		$form      = strpos( $output, 'action="options.php"' );
+
+		$this->assertNotFalse( $redirect );
+		$this->assertLessThan( $discovery, $redirect );
+		$this->assertLessThan( $form, $discovery );
+		$this->assertStringContainsString( 'data-oidc-tab-panel="connection">', substr( $output, 0, $redirect ) );
+	}
+
+	/**
+	 * The Post Logout Redirect URI is the one the plugin sends for the saved Login Type, and knows the others.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_settings_page_post_logout_redirect_follows_login_type() {
+		$login_page = add_query_arg(
+			array(
+				'loggedout' => 'true',
+				'wp_lang'   => get_user_locale(),
+			),
+			wp_login_url()
+		);
+
+		$urls = $this->create_settings_page( array( 'login_type' => 'button' ) )->get_urls();
+		$this->assertSame( $login_page, $urls['post_logout_redirect']['url'] );
+		$this->assertStringContainsString( trailingslashit( home_url() ) . '*', $urls['post_logout_redirect']['description'] );
+
+		$urls = $this->create_settings_page( array( 'login_type' => 'shortcode' ) )->get_urls();
+		$this->assertSame( $login_page, $urls['post_logout_redirect']['url'] );
+
+		$urls = $this->create_settings_page( array( 'login_type' => 'auto' ) )->get_urls();
+		$this->assertSame( home_url(), $urls['post_logout_redirect']['url'] );
+		$this->assertSame(
+			array(
+				'button'    => $login_page,
+				'auto'      => home_url(),
+				'shortcode' => $login_page,
+			),
+			$urls['post_logout_redirect']['urls']
+		);
+
+		$output = $this->render_settings_page( $this->create_settings_page( array( 'login_type' => 'auto' ) ) );
+		$this->assertStringContainsString( 'data-oidc-login-type-urls="' . esc_attr( wp_json_encode( $urls['post_logout_redirect']['urls'] ) ) . '"', $this->get_tab_panel( $output, 'urls' ) );
+	}
+
+	/**
+	 * Settings the layout places by key go to their section once the plugin has them, and are skipped until then.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_settings_page_layout_places_settings_by_key() {
+		$settings_page = $this->create_settings_page();
+
+		$arranged = $this->call_private_method(
+			$settings_page,
+			'arrange_fields',
+			array(
+				array(
+					'extra_setting'      => array( 'section' => 'extra_settings' ),
+					'backchannel_logout' => array( 'section' => 'user_settings' ),
+					'password_login'     => array( 'section' => 'authorization_settings' ),
+					'client_id'          => array( 'section' => 'client_settings' ),
+				),
+			)
+		);
+
+		$this->assertSame( array( 'client_id', 'password_login', 'backchannel_logout', 'extra_setting' ), array_keys( $arranged ) );
+		$this->assertSame( 'session_settings', $arranged['backchannel_logout']['section'] );
+		$this->assertSame( 'login_settings', $arranged['password_login']['section'] );
+		$this->assertSame( 'extra_settings', $arranged['extra_setting']['section'] );
 	}
 
 	/**
@@ -482,16 +589,16 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 */
 	public function test_settings_page_section_cannot_replace_tab() {
 		$settings_page = $this->create_settings_page();
-		add_settings_section( 'client', 'Other Client', '__return_false', 'openid-connect-generic-settings' );
-		add_settings_field( 'extra_field', 'Extra Field', array( $this, 'print_extra_field' ), 'openid-connect-generic-settings', 'client' );
+		add_settings_section( 'connection', 'Other Connection', '__return_false', 'openid-connect-generic-settings' );
+		add_settings_field( 'extra_field', 'Extra Field', array( $this, 'print_extra_field' ), 'openid-connect-generic-settings', 'connection' );
 
 		$output = $this->render_settings_page( $settings_page );
 
 		global $wp_settings_sections, $wp_settings_fields;
 		unset( $wp_settings_sections['openid-connect-generic-settings'], $wp_settings_fields['openid-connect-generic-settings'] );
 
-		$this->assertStringContainsString( 'id="client_id"', $this->get_tab_panel( $output, 'client' ) );
-		$this->assertStringContainsString( 'id="extra_field"', $this->get_tab_panel( $output, 'section-client' ) );
+		$this->assertStringContainsString( 'id="client_id"', $this->get_tab_panel( $output, 'connection' ) );
+		$this->assertStringContainsString( 'id="extra_field"', $this->get_tab_panel( $output, 'section-connection' ) );
 	}
 
 	/**
@@ -506,13 +613,16 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	/**
 	 * Helper to create settings page instance.
 	 *
-	 * @param bool                                        $woocommerce Whether WooCommerce is active.
-	 * @param OpenID_Connect_Generic_Option_Settings|null $settings    The settings, or null for empty ones.
+	 * @param array $values      Saved settings values.
+	 * @param bool  $woocommerce Whether WooCommerce is active.
 	 *
 	 * @return OpenID_Connect_Generic_Settings_Page
 	 */
-	private function create_settings_page( $woocommerce = true, $settings = null ) {
-		$settings = $settings ?? new OpenID_Connect_Generic_Option_Settings( array() );
+	private function create_settings_page( $values = array(), $woocommerce = true ) {
+		$settings = new OpenID_Connect_Generic_Option_Settings( array() );
+		foreach ( $values as $key => $value ) {
+			$settings->{ $key } = $value;
+		}
 		$logger = $this->createMock( OpenID_Connect_Generic_Option_Logger::class );
 		if ( ! $woocommerce ) {
 			return new class( $settings, $logger ) extends OpenID_Connect_Generic_Settings_Page {
@@ -620,9 +730,9 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 * @group SettingsPageTests
 	 */
 	public function test_woocommerce_login_hidden_without_woocommerce() {
-		$settings = new OpenID_Connect_Generic_Option_Settings( array() );
-		$settings->woocommerce_login = 'end';
-		$output = $this->render_settings_page( $this->create_settings_page( false, $settings ) );
+		$settings_page = $this->create_settings_page( array( 'woocommerce_login' => 'end' ), false );
+		$output        = $this->render_settings_page( $settings_page );
+		$settings      = new OpenID_Connect_Generic_Option_Settings( array() );
 
 		$form = substr( $output, strpos( $output, 'action="options.php"' ) );
 		$form = substr( $form, 0, strpos( $form, '</form>' ) );
