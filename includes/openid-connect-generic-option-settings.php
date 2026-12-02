@@ -131,6 +131,12 @@ class OpenID_Connect_Generic_Option_Settings {
 		'email_format'              => 'OIDC_EMAIL_FORMAT',
 		'nickname_key'              => 'OIDC_NICKNAME_KEY',
 		'displayname_format'        => 'OIDC_DISPLAYNAME_FORMAT',
+		'jwks_cache_ttl'            => 'OIDC_JWKS_CACHE_TTL',
+		'http_request_timeout'      => 'OIDC_HTTP_REQUEST_TIMEOUT',
+		'state_time_limit'          => 'OIDC_STATE_TIME_LIMIT',
+		'token_refresh_enable'      => 'OIDC_ENABLE_REFRESH_TOKEN',
+		// Disable SSL Verify and Allow Internal IDP have no constant on purpose: they turn off security
+		// checks, so they're only changed on the settings page, where admins can see them.
 	);
 
 	/**

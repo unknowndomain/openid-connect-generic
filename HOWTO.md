@@ -104,6 +104,10 @@ On the settings page for this plugin (Dashboard > Settings > OpenID Connect Gene
 - Email formatting: `OIDC_EMAIL_FORMAT` (for example '{email}')
 - Nickname key: `OIDC_NICKNAME_KEY` (for example 'preferred_username' or 'name')
 - Display name formatting: `OIDC_DISPLAYNAME_FORMAT` (for example '{given_name} {family_name}', or '' to use the nickname)
+- JWKS cache time: `OIDC_JWKS_CACHE_TTL` (seconds, default 3600)
+- HTTP request timeout: `OIDC_HTTP_REQUEST_TIMEOUT` (seconds, default 5)
+- State time limit: `OIDC_STATE_TIME_LIMIT` (seconds, default 180)
+- Refresh tokens: `OIDC_ENABLE_REFRESH_TOKEN` (boolean)
 
 A setting set by one of these constants can't be changed on the settings page.
 

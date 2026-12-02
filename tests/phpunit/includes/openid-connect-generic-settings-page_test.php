@@ -774,6 +774,20 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every setting on the page can be set by a constant, except the two that turn off security checks (#517).
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_every_setting_has_a_constant() {
+		$settings_page = $this->create_settings_page();
+		$fields        = new ReflectionProperty( OpenID_Connect_Generic_Settings_Page::class, 'settings_fields' );
+		$fields->setAccessible( true );
+		$constants = ( new OpenID_Connect_Generic_Option_Settings( array() ) )->get_constants();
+
+		$this->assertSame( array( 'no_sslverify', 'allow_internal_idp' ), array_keys( array_diff_key( $fields->getValue( $settings_page ), $constants ) ) );
+	}
+
+	/**
 	 * The Help panel lists every constant, the values it takes and which are set, never their values (#721).
 	 *
 	 * @group SettingsPageTests

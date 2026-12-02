@@ -187,4 +187,47 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( $saved, array_intersect_key( get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ), $saved ) );
 	}
 
+	/**
+	 * The advanced settings can be set by constants, which still aren't saved (#517).
+	 * The security ones can't: a constant would turn their checks off out of sight.
+	 *
+	 * @group OptionSettingsTests
+	 */
+	public function test_advanced_constants_override_saved_values() {
+		$saved = array(
+			'jwks_cache_ttl'       => 3600,
+			'http_request_timeout' => 5,
+			'state_time_limit'     => 180,
+			'token_refresh_enable' => 1,
+			'no_sslverify'         => 0,
+			'allow_internal_idp'   => 0,
+		);
+		update_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME, $saved );
+
+		$settings = new OpenID_Connect_Generic_Test_Settings_With_Constants(
+			array(
+				'OIDC_JWKS_CACHE_TTL'       => 600,
+				'OIDC_HTTP_REQUEST_TIMEOUT' => 20,
+				'OIDC_STATE_TIME_LIMIT'     => 300,
+				'OIDC_ENABLE_REFRESH_TOKEN' => 0,
+				'OIDC_NO_SSLVERIFY'         => 1,
+				'OIDC_ALLOW_INTERNAL_IDP'   => 1,
+			),
+			$saved
+		);
+		$this->assertSame( 600, $settings->jwks_cache_ttl );
+		$this->assertSame( 20, $settings->http_request_timeout );
+		$this->assertSame( 300, $settings->state_time_limit );
+		$this->assertSame( 0, $settings->token_refresh_enable );
+		$this->assertSame( 0, $settings->no_sslverify, 'OIDC_NO_SSLVERIFY is ignored.' );
+		$this->assertSame( 0, $settings->allow_internal_idp, 'OIDC_ALLOW_INTERNAL_IDP is ignored.' );
+		$this->assertNull( $settings->get_constant( 'no_sslverify' ) );
+		$this->assertNull( $settings->get_constant( 'allow_internal_idp' ) );
+
+		$settings->save();
+		$this->assertSame( $saved, array_intersect_key( get_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME ), $saved ) );
+
+		delete_option( OpenID_Connect_Generic_Option_Settings::OPTION_NAME );
+	}
+
 }
