@@ -124,7 +124,7 @@ class OpenID_Connect_Generic_Settings_Page {
 	 */
 	public function admin_menu() {
 		add_options_page(
-			__( 'OpenID Connect - Generic Client', 'daggerhart-openid-connect-generic' ),
+			__( 'OpenID Connect Client', 'daggerhart-openid-connect-generic' ),
 			__( 'OpenID Connect Client', 'daggerhart-openid-connect-generic' ),
 			'manage_options',
 			$this->options_page_name,
@@ -238,78 +238,123 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * @return array Key => array( 'title', 'url', 'description' ).
 	 */
 	public function get_urls() {
-		$post_logout_urls = $this->get_post_logout_redirect_urls();
-		$login_type       = isset( $post_logout_urls[ $this->settings->login_type ] ) ? $this->settings->login_type : 'button';
-
-		return array(
-			'redirect_uri'           => array(
+		$urls = array(
+			'redirect_uri' => array(
 				'title'       => __( 'Redirect URI', 'daggerhart-openid-connect-generic' ),
 				'url'         => OpenID_Connect_Generic::instance()->get_redirect_uri( $this->settings ),
 				'description' => __( 'Give this to your identity provider as the redirect URI. It changes with Alternate Redirect URI on the Connection tab once saved.', 'daggerhart-openid-connect-generic' ),
 			),
-			'post_logout_redirect'   => array(
-				'title'       => __( 'Post Logout Redirect URI', 'daggerhart-openid-connect-generic' ),
-				'url'         => $post_logout_urls[ $login_type ],
-				'urls'        => $post_logout_urls,
-				'description' => sprintf(
-					// translators: %s is the site address followed by a wildcard, such as https://example.com/*.
-					__( 'Where the identity provider sends users after they log out: the home page with Auto Login, otherwise the login page, where wp_lang is each user\'s language. A logout link with redirect_to sends them to that address instead. If your identity provider allows wildcards, register %s. If it only accepts exact addresses, such as Auth0, register each address users log out to.', 'daggerhart-openid-connect-generic' ),
-					trailingslashit( home_url() ) . '*'
-				),
-			),
-			'backchannel_logout_url' => array(
-				'title'       => __( 'Back-Channel Logout URL', 'daggerhart-openid-connect-generic' ),
-				'url'         => admin_url( 'admin-ajax.php?action=openid-connect-backchannel-logout' ),
-				'description' => __( 'Give this to your identity provider as the back-channel logout URL. It only works with Back-Channel Logout ticked on the Users tab.', 'daggerhart-openid-connect-generic' ),
-			),
-			'login_link'             => array(
-				'title'       => __( 'Login Link', 'daggerhart-openid-connect-generic' ),
-				'url'         => add_query_arg( 'force_redirect', '1', wp_login_url() ),
-				'description' => __( 'Starts a login with the identity provider from anywhere, for example a menu link or the identity provider\'s launch URL. Add redirect_to with a page\'s address to send users there afterwards.', 'daggerhart-openid-connect-generic' ),
-			),
 		);
+
+		// Every address users can come back to after logging out, so identity providers that
+		// only accept exact addresses can register each one.
+		$post_logout = $this->get_post_logout_redirect_urls();
+		foreach ( $post_logout as $key => $address ) {
+			$urls[ $key ] = $address;
+		}
+		$last = array_key_last( $post_logout );
+		$urls[ $last ]['description'] .= ' ' . sprintf(
+			// translators: %s is the site address followed by a wildcard, such as https://example.com/*.
+			__( 'A logout link with redirect_to sends users to that address instead. If your identity provider allows wildcards, you can register %s in place of these addresses.', 'daggerhart-openid-connect-generic' ),
+			trailingslashit( home_url() ) . '*'
+		);
+
+		$urls['backchannel_logout_url'] = array(
+			'title'       => __( 'Back-Channel Logout URL', 'daggerhart-openid-connect-generic' ),
+			'url'         => admin_url( 'admin-ajax.php?action=openid-connect-backchannel-logout' ),
+			'description' => __( 'Give this to your identity provider as the back-channel logout URL. It only works with Back-Channel Logout ticked on the Users tab.', 'daggerhart-openid-connect-generic' ),
+		);
+		$urls['login_link']             = array(
+			'title'       => __( 'Login Link', 'daggerhart-openid-connect-generic' ),
+			'url'         => add_query_arg( 'force_redirect', '1', wp_login_url() ),
+			'description' => __( 'Starts a login with the identity provider from anywhere, for example a menu link or the identity provider\'s launch URL. Add redirect_to with a page\'s address to send users there afterwards.', 'daggerhart-openid-connect-generic' ),
+		);
+
+		return $urls;
 	}
 
 	/**
-	 * Get where users are sent after logging out at the identity provider, for each Login Type,
-	 * when the logout link doesn't give a redirect_to.
+	 * Get the addresses users are sent to after logging out at the identity provider,
+	 * for the saved settings, when the logout link doesn't give a redirect_to.
 	 *
-	 * Matches what WordPress and get_end_session_logout_redirect_url() send as the post_logout_redirect_uri.
+	 * Matches what get_end_session_logout_redirect_url() sends as the post_logout_redirect_uri:
+	 * WordPress's own logout goes to the login page, or the home page with Auto Login, and
+	 * WooCommerce's logout goes to My Account, or the home page with WooCommerce Auto Login.
 	 *
-	 * @return array<string, string> Login Type => address.
+	 * @return array Key => array( 'title', 'url', 'description' ).
 	 */
 	public function get_post_logout_redirect_urls() {
-		$login_page = add_query_arg(
-			array(
-				'loggedout' => 'true',
-				'wp_lang'   => get_user_locale(),
+		if ( 'auto' === $this->settings->login_type ) {
+			$wordpress = array(
+				'url'         => home_url(),
+				'description' => __( 'Where users go after logging out of WordPress. With Auto Login it is the home page.', 'daggerhart-openid-connect-generic' ),
+			);
+		} else {
+			$wordpress = array(
+				'url'         => add_query_arg(
+					array(
+						'loggedout' => 'true',
+						'wp_lang'   => get_user_locale(),
+					),
+					wp_login_url()
+				),
+				'description' => __( 'Where users go after logging out of WordPress: the login page. wp_lang is each user\'s language, so register the address for each language your users have.', 'daggerhart-openid-connect-generic' ),
+			);
+		}
+
+		$urls = array(
+			'post_logout_redirect' => array_merge(
+				array( 'title' => __( 'Post Logout Redirect URI', 'daggerhart-openid-connect-generic' ) ),
+				$wordpress
 			),
-			wp_login_url()
 		);
 
-		return array(
-			'button'    => $login_page,
-			'auto'      => home_url(),
-			'shortcode' => $login_page,
-		);
+		if ( $this->is_woocommerce_active() ) {
+			$auto = 'auto' === $this->settings->woocommerce_login;
+
+			$urls['post_logout_redirect_woocommerce'] = array(
+				'title'       => __( 'WooCommerce Post Logout Redirect URI', 'daggerhart-openid-connect-generic' ),
+				'url'         => $auto ? home_url( '/' ) : $this->get_woocommerce_my_account_url(),
+				'description' => $auto
+					? __( 'Where users go after logging out from WooCommerce\'s My Account page. With WooCommerce Auto Login it is the home page.', 'daggerhart-openid-connect-generic' )
+					: __( 'Where users go after logging out from WooCommerce\'s My Account page: My Account.', 'daggerhart-openid-connect-generic' ),
+			);
+		}
+
+		return $urls;
 	}
 
 	/**
 	 * Output an address to copy.
 	 *
-	 * @param array $url The address, from get_urls(). With 'urls', the address for each Login Type, which follows the Login Type field.
+	 * @param array $url The address, from get_urls().
 	 *
 	 * @return void
 	 */
 	public function do_url( $url ) {
 		?>
-		<input type="text" id="<?php print esc_attr( $url['key'] ); ?>" class="large-text code" readonly value="<?php print esc_attr( $url['url'] ); ?>"
-			<?php if ( ! empty( $url['urls'] ) ) : ?>
-				data-oidc-login-type-urls="<?php print esc_attr( (string) wp_json_encode( $url['urls'] ) ); ?>"
-			<?php endif; ?>
-			>
+		<span class="oidc-field-with-button">
+			<input type="text" id="<?php print esc_attr( $url['key'] ); ?>" class="large-text code" readonly value="<?php print esc_attr( $url['url'] ); ?>">
+			<button type="button"
+				class="button oidc-copy-button"
+				aria-controls="<?php print esc_attr( $url['key'] ); ?>"
+				aria-label="<?php esc_attr_e( 'Copy to clipboard', 'daggerhart-openid-connect-generic' ); ?>"
+				data-label-copied="<?php esc_attr_e( 'Copied', 'daggerhart-openid-connect-generic' ); ?>"
+				hidden>
+				<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>
+			</button>
+		</span>
 		<p class="description"><?php print esc_html( $url['description'] ); ?></p>
 		<?php
+	}
+
+	/**
+	 * The address of WooCommerce's My Account page.
+	 *
+	 * @return string
+	 */
+	protected function get_woocommerce_my_account_url() {
+		return function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/' );
 	}
 
 	/**
@@ -389,6 +434,7 @@ class OpenID_Connect_Generic_Settings_Page {
 				'title'       => __( 'Client Secret Key', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Arbitrary secret key the server expects from this client. Can be anything, but should be very unique.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'text',
+				'secret'      => true,
 				'disabled'    => defined( 'OIDC_CLIENT_SECRET' ),
 			),
 			'scope'             => array(
@@ -466,7 +512,8 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'enforce_privacy'   => array(
 				'title'       => __( 'Enforce Privacy', 'daggerhart-openid-connect-generic' ),
-				'description' => __( 'Require users be logged in to see the site.', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Only show the site to logged in users', 'daggerhart-openid-connect-generic' ),
+				'description' => __( 'Everyone else is sent to log in first.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_ENFORCE_PRIVACY' ),
 			),
@@ -494,6 +541,7 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'alternate_redirect_uri'   => array(
 				'title'       => __( 'Alternate Redirect URI', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Use the alternate redirect URI', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Provide an alternative redirect route. Useful if your server is causing issues with the default admin-ajax method. You must flush rewrite rules after changing this setting. This can be done by saving the Permalinks settings page.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 			),
@@ -517,6 +565,7 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'identify_with_username'     => array(
 				'title'       => __( 'Identify with User Name', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Identify users by user name instead of email address', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If checked, the user\'s identity will be determined by the user name instead of the email address.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 			),
@@ -527,35 +576,41 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'enable_pkce'   => array(
 				'title'       => __( 'Use PKCE', 'daggerhart-openid-connect-generic' ),
-				'description' => __( 'Send a PKCE (S256) code challenge with each login, as recommended by OAuth 2.0 security guidance. Most IDPs support it. Turn it off only if your IDP rejects logins with it.', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Send a PKCE code challenge with each login', 'daggerhart-openid-connect-generic' ),
+				'description' => __( 'Uses S256, as OAuth 2.0 security guidance recommends. Most IDPs support it. Turn it off only if your IDP rejects logins with it.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_ENABLE_PKCE' ),
 			),
 			'token_refresh_enable'   => array(
 				'title'       => __( 'Enable Refresh Token', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Refresh access tokens', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If checked, support refresh tokens used to obtain access tokens from supported IDPs.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 			),
 			'no_sslverify'      => array(
 				'title'       => __( 'Disable SSL Verify', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Skip SSL certificate checks', 'daggerhart-openid-connect-generic' ),
 				// translators: %1$s HTML tags for layout/styles (strong tag start with warning class), %2$s closing HTML tag for styles.
 				'description' => sprintf( __( 'Do not require SSL verification during authorization. %1$sOnly works in local development (WP_DEBUG=true, WP_ENVIRONMENT_TYPE=local).%2$s This setting is automatically disabled in production. If you need this in production, fix your SSL certificates instead.', 'daggerhart-openid-connect-generic' ), '<br><strong class="oidc-warning">', '</strong>' ),
 				'type'        => 'checkbox',
 			),
 			'allow_internal_idp'      => array(
 				'title'       => __( 'Allow Internal IDP', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Allow an identity provider on a private network', 'daggerhart-openid-connect-generic' ),
 				// translators: %1$s HTML tags for layout/styles (strong tag start with warning class), %2$s closing HTML tag for styles.
 				'description' => sprintf( __( 'Allow HTTP requests to internal/private network endpoints (localhost, 127.0.0.1, 10.x.x.x, 192.168.x.x, 172.16-31.x.x). %1$sOnly enable this for local development or corporate internal identity providers. Disabling SSRF protection can expose your server to security risks.%2$s', 'daggerhart-openid-connect-generic' ), '<br><strong class="oidc-warning">', '</strong>' ),
 				'type'        => 'checkbox',
 			),
 			'link_existing_users'   => array(
 				'title'       => __( 'Link Existing Users', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Link to existing WordPress users', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If a WordPress account already exists with the same identity as a newly-authenticated user over OpenID Connect, login as that user instead of generating an error.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_LINK_EXISTING_USERS' ),
 			),
 			'link_unverified_users'   => array(
 				'title'       => __( 'Link Users Without Verified Email', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Link users whose email address isn\'t verified', 'daggerhart-openid-connect-generic' ),
 				// translators: %1$s HTML tags for layout/styles (strong tag start with warning class), %2$s closing HTML tag for styles.
 				'description' => sprintf( __( 'Allow Link Existing Users to link an account when the IDP does not confirm the email address is verified (for example, Microsoft Entra ID), or when Identify with User Name is checked. Accounts are never linked when the IDP says the email is not verified. %1$sOnly enable this if your IDP prevents people from using an email address or user name that belongs to someone else. Otherwise anyone at the IDP could log in as an existing WordPress user, including administrators.%2$s', 'daggerhart-openid-connect-generic' ), '<br><strong class="oidc-warning">', '</strong>' ),
 				'type'        => 'checkbox',
@@ -563,31 +618,36 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'create_if_does_not_exist'   => array(
 				'title'       => __( 'Create user if does not exist', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Create a WordPress user for new identities', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'If the user identity is not linked to an existing WordPress user, it is created. If this setting is not enabled, and if the user authenticates with an account which is not linked to an existing WordPress user, then the authentication will fail.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_CREATE_IF_DOES_NOT_EXIST' ),
 			),
 			'redirect_user_back'   => array(
 				'title'       => __( 'Redirect Back to Origin Page', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Return users to the page they logged in from', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'After a successful OpenID Connect authentication, this will redirect the user back to the page on which they clicked the OpenID Connect login button. This will cause the login process to proceed in a traditional WordPress fashion. For example, users logging in through the default wp-login.php page would end up on the WordPress Dashboard and users logging in through the WooCommerce "My Account" page would end up on their account page.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_REDIRECT_USER_BACK' ),
 			),
 			'backchannel_logout'   => array(
 				'title'       => __( 'Back-Channel Logout', 'daggerhart-openid-connect-generic' ),
-				'description' => __( 'Log users out of WordPress when the identity provider ends their session, for example when they log out elsewhere or their account is disabled. Give the identity provider the Back-Channel Logout URL from the URLs tab.', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Log users out when the identity provider ends their session', 'daggerhart-openid-connect-generic' ),
+				'description' => __( 'For example when they log out elsewhere or their account is disabled. Give the identity provider the Back-Channel Logout URL from the URLs tab.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_BACKCHANNEL_LOGOUT' ),
 				'section'     => 'session_settings',
 			),
 			'redirect_on_logout'   => array(
 				'title'       => __( 'Redirect to the login screen when session is expired', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Send users to the login page when their session expires', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'When enabled, this will automatically redirect the user back to the WordPress login page if their access token has expired.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_REDIRECT_ON_LOGOUT' ),
 			),
 			'enable_logging'    => array(
 				'title'       => __( 'Enable Logging', 'daggerhart-openid-connect-generic' ),
+				'label'       => __( 'Keep a debug log', 'daggerhart-openid-connect-generic' ),
 				'description' => __( 'Very simple log messages for debugging purposes.', 'daggerhart-openid-connect-generic' ),
 				'type'        => 'checkbox',
 				'disabled'    => defined( 'OIDC_ENABLE_LOGGING' ),
@@ -761,8 +821,8 @@ class OpenID_Connect_Generic_Settings_Page {
 			<div class="oidc-tab-panel" data-oidc-tab-panel="connection">
 				<?php
 				// Outside the settings form: the discovery import is a form of its own, and the Redirect URI is never saved.
-				$this->render_redirect_uri();
 				$this->render_discovery_form();
+				$this->render_redirect_uri();
 				?>
 			</div>
 
@@ -939,6 +999,10 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * @return void
 	 */
 	public function do_text_field( $field ) {
+		if ( ! empty( $field['secret'] ) ) {
+			$this->do_secret_field( $field );
+			return;
+		}
 		?>
 		<input type="<?php print esc_attr( $field['type'] ); ?>"
 			id="<?php print esc_attr( $field['key'] ); ?>"
@@ -946,6 +1010,58 @@ class OpenID_Connect_Generic_Settings_Page {
 			name="<?php print esc_attr( $field['name'] ); ?>"
 			<?php echo ( ! empty( $field['disabled'] ) && boolval( $field['disabled'] ) === true ) ? ' disabled' : ''; ?>
 			value="<?php print esc_attr( $this->settings->{ $field['key'] } ); ?>">
+		<?php
+		$this->do_field_description( $field );
+	}
+
+	/**
+	 * Output a secret, such as the Client Secret, hidden until its reveal button is clicked.
+	 *
+	 * A secret set by a constant is never printed in the page, not even hidden.
+	 * Password managers are told to leave it alone, so they don't offer to fill it in or save it as a login.
+	 *
+	 * @param array $field The settings field definition array.
+	 *
+	 * @return void
+	 */
+	public function do_secret_field( $field ) {
+		if ( ! empty( $field['disabled'] ) && boolval( $field['disabled'] ) === true ) {
+			?>
+			<input type="password"
+				id="<?php print esc_attr( $field['key'] ); ?>"
+				class="large-text disabled"
+				disabled
+				autocomplete="off"
+				placeholder="<?php esc_attr_e( 'Set in the site configuration', 'daggerhart-openid-connect-generic' ); ?>"
+				value="">
+			<?php
+			$this->do_field_description( $field );
+			return;
+		}
+		?>
+		<span class="oidc-field-with-button">
+			<input type="password"
+				id="<?php print esc_attr( $field['key'] ); ?>"
+				class="large-text"
+				name="<?php print esc_attr( $field['name'] ); ?>"
+				autocomplete="off"
+				data-1p-ignore="true"
+				data-lpignore="true"
+				data-bwignore="true"
+				data-form-type="other"
+				spellcheck="false"
+				value="<?php print esc_attr( $this->settings->{ $field['key'] } ); ?>">
+			<button type="button"
+				class="button oidc-secret-toggle"
+				aria-controls="<?php print esc_attr( $field['key'] ); ?>"
+				aria-pressed="false"
+				aria-label="<?php esc_attr_e( 'Show secret', 'daggerhart-openid-connect-generic' ); ?>"
+				data-label-show="<?php esc_attr_e( 'Show secret', 'daggerhart-openid-connect-generic' ); ?>"
+				data-label-hide="<?php esc_attr_e( 'Hide secret', 'daggerhart-openid-connect-generic' ); ?>"
+				hidden>
+				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
+			</button>
+		</span>
 		<?php
 		$this->do_field_description( $field );
 	}
@@ -965,12 +1081,15 @@ class OpenID_Connect_Generic_Settings_Page {
 		}
 		?>
 		<input type="hidden" name="<?php print esc_attr( $field['name'] ); ?>" value="<?php print esc_attr( strval( $hidden_value ) ); ?>">
-		<input type="checkbox"
-			   id="<?php print esc_attr( $field['key'] ); ?>"
-				 name="<?php print esc_attr( $field['name'] ); ?>"
-				 <?php echo ( ! empty( $field['disabled'] ) && boolval( $field['disabled'] ) === true ) ? ' disabled="disabled"' : ''; ?>
-			   value="1"
-			<?php checked( $this->settings->{ $field['key'] }, 1 ); ?>>
+		<label for="<?php print esc_attr( $field['key'] ); ?>">
+			<input type="checkbox"
+				id="<?php print esc_attr( $field['key'] ); ?>"
+				name="<?php print esc_attr( $field['name'] ); ?>"
+				<?php echo ( ! empty( $field['disabled'] ) && boolval( $field['disabled'] ) === true ) ? ' disabled="disabled"' : ''; ?>
+				value="1"
+				<?php checked( $this->settings->{ $field['key'] }, 1 ); ?>>
+			<?php print esc_html( $field['label'] ?? '' ); ?>
+		</label>
 		<?php
 		$this->do_field_description( $field );
 	}
@@ -1365,7 +1484,7 @@ class OpenID_Connect_Generic_Settings_Page {
 	}
 
 	/**
-	 * Render the Redirect URI to copy to the identity provider, first on the Connection tab.
+	 * Render the Redirect URI to copy to the identity provider, on the Connection tab after Quick Setup.
 	 *
 	 * @return void
 	 */
@@ -1453,7 +1572,6 @@ class OpenID_Connect_Generic_Settings_Page {
 				</form>
 			</div>
 		</details>
-		<hr class="oidc-discovery-separator">
 		<?php
 	}
 }

@@ -209,6 +209,9 @@ class OpenID_Connect_Generic_Login_Preview {
 			nocache_headers();
 		}
 
+		// Keep password managers from treating the preview as a login form to fill in or save.
+		ob_start( array( $this, 'hide_forms_from_password_managers' ) );
+
 		add_action( 'wp_head', array( $this, 'print_preview_styles' ) );
 		add_action( 'login_head', array( $this, 'print_preview_styles' ) );
 
@@ -224,6 +227,25 @@ class OpenID_Connect_Generic_Login_Preview {
 	 */
 	public function print_preview_styles() {
 		echo '<style id="openid-connect-preview">a,button,input,select,textarea,label,summary{pointer-events:none!important}</style>';
+	}
+
+	/**
+	 * Mark the preview's forms and fields so password managers leave them alone.
+	 *
+	 * Password fields become text fields, since password managers look for those
+	 * whatever the markup says. The fields are empty and can't be used in the preview.
+	 *
+	 * @param string $html The preview page.
+	 *
+	 * @return string
+	 */
+	public function hide_forms_from_password_managers( $html ) {
+		$ignore = ' autocomplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other"';
+
+		$html = (string) preg_replace( '/(<input\b[^>]*?\btype=)(["\']?)password\2/i', '$1$2text$2', $html );
+		$html = (string) preg_replace( '/\s+autocomplete=(["\'])[^"\']*\1(?=[^<>]*>)/i', '', $html );
+
+		return (string) preg_replace( '/<(form|input)\b/i', '<$1' . $ignore, $html );
 	}
 
 	/**

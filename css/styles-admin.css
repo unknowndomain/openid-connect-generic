@@ -61,10 +61,6 @@
 	max-width: 100%;
 }
 
-.oidc-discovery-separator {
-	margin: 30px 0;
-}
-
 /* Warning text styling */
 .oidc-warning {
 	color: #d63638;
@@ -184,4 +180,74 @@
 	.oidc-login-preview {
 		position: static;
 	}
+}
+
+/* Fields line up with the right edge of the tab bar and Quick Setup. */
+.oidc-settings .form-table td {
+	padding-right: 0;
+}
+
+.oidc-settings .form-table .large-text {
+	width: 100%;
+}
+
+.oidc-field-with-button {
+	display: flex;
+	align-items: stretch;
+	width: 100%;
+}
+
+.oidc-field-with-button .large-text {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+/* A square button joined to the end of the field, like a segmented control. */
+.oidc-field-with-button .button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	min-height: 30px;
+	margin: 0 0 0 -1px;
+	padding: 0;
+	border-color: #8c8f94;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.oidc-field-with-button .button .dashicons {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	font-size: 20px;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+/* WordPress makes fields and buttons taller on small screens. */
+@media screen and (max-width: 782px) {
+	.oidc-field-with-button .button {
+		width: 40px;
+		min-height: 40px;
+	}
+}
+
+.oidc-field-with-button .large-text:focus,
+.oidc-field-with-button .button:focus {
+	position: relative;
+	z-index: 1;
+}
+
+.oidc-field-with-button .button[hidden] {
+	display: none;
+}
+
+.oidc-copy-button.is-copied {
+	color: #00a32a;
+	border-color: #00a32a;
 }

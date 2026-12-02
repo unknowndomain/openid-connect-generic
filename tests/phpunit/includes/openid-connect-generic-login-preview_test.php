@@ -11,11 +11,29 @@
 class OpenID_Connect_Generic_Login_Preview_Test extends WP_UnitTestCase {
 
 	/**
-	 * Test case cleanup method.
+	 * The output buffering level when the test started.
+	 *
+	 * @var int
+	 */
+	private $buffer_level = 0;
+
+	/**
+	 * Note the output buffering level, since previews start a buffer of their own.
+	 *
+	 * @return void
+	 */
+	public function setUp(): void {
+		parent::setUp();
+		$this->buffer_level = ob_get_level();
+	}
+
+	/**
+	 * Close any output buffers a preview opened, and clear the request.
 	 *
 	 * @return void
 	 */
 	public function tearDown(): void {
+		$this->close_preview_buffers( $this->buffer_level );
 		$_GET = array();
 		parent::tearDown();
 	}
@@ -285,6 +303,43 @@ class OpenID_Connect_Generic_Login_Preview_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'openid-connect-login-button', $output );
 		$this->assertStringContainsString( 'Preview text', $output );
 		$this->assertStringContainsString( 'id="openid-connect-preview"', $output );
+	}
+
+	/**
+	 * The preview's forms are marked so password managers leave them alone, and it has no password fields.
+	 *
+	 * @group LoginPreviewTests
+	 */
+	public function test_preview_hides_forms_from_password_managers() {
+		$this->log_in( 'administrator' );
+		$preview = new OpenID_Connect_Generic_Login_Preview( $this->create_settings(), 'login' );
+
+		ob_start();
+		$preview->start();
+		echo '<form name="loginform"><input type="text" name="log" autocomplete="username"><input type="password" name="pwd" autocomplete="current-password"><input type=\'password\' name="other"></form>';
+		ob_end_flush();
+		$output = ob_get_clean();
+
+		$this->assertStringNotContainsString( 'password', $output );
+		$this->assertSame( 3, preg_match_all( '/ type=(["\'])text\1/', $output ) );
+		$this->assertSame( 4, substr_count( $output, 'data-1p-ignore="true"' ) );
+		$this->assertSame( 4, substr_count( $output, 'data-lpignore="true"' ) );
+		$this->assertSame( 4, substr_count( $output, 'data-bwignore="true"' ) );
+		$this->assertSame( 4, substr_count( $output, 'autocomplete="off"' ) );
+		$this->assertSame( 4, substr_count( $output, 'autocomplete=' ) );
+	}
+
+	/**
+	 * Close the output buffers a preview opened.
+	 *
+	 * @param int $level The output buffering level before the preview started.
+	 *
+	 * @return void
+	 */
+	private function close_preview_buffers( $level ) {
+		while ( ob_get_level() > $level ) {
+			ob_end_clean();
+		}
 	}
 
 	/**

@@ -9,6 +9,65 @@
 		return;
 	}
 
+	// Secrets are hidden until their reveal button is clicked. Without this script they stay hidden.
+	wrap.querySelectorAll( '.oidc-secret-toggle' ).forEach( function ( button ) {
+		var input = document.getElementById( button.getAttribute( 'aria-controls' ) );
+		var icon = button.querySelector( '.dashicons' );
+		if ( ! input ) {
+			return;
+		}
+		button.hidden = false;
+		button.addEventListener( 'click', function () {
+			var reveal = input.type === 'password';
+			input.type = reveal ? 'text' : 'password';
+			button.setAttribute( 'aria-pressed', reveal ? 'true' : 'false' );
+			button.setAttribute( 'aria-label', button.getAttribute( reveal ? 'data-label-hide' : 'data-label-show' ) );
+			icon.classList.toggle( 'dashicons-visibility', ! reveal );
+			icon.classList.toggle( 'dashicons-hidden', reveal );
+		} );
+	} );
+
+	// Copy buttons copy the address beside them. Without this script they stay hidden.
+	wrap.querySelectorAll( '.oidc-copy-button' ).forEach( function ( button ) {
+		var input = document.getElementById( button.getAttribute( 'aria-controls' ) );
+		var icon = button.querySelector( '.dashicons' );
+		var label = button.getAttribute( 'aria-label' );
+		var timer;
+		if ( ! input ) {
+			return;
+		}
+		button.hidden = false;
+
+		function copied() {
+			button.classList.add( 'is-copied' );
+			button.setAttribute( 'aria-label', button.getAttribute( 'data-label-copied' ) );
+			icon.classList.replace( 'dashicons-admin-page', 'dashicons-yes' );
+			clearTimeout( timer );
+			timer = setTimeout( function () {
+				button.classList.remove( 'is-copied' );
+				button.setAttribute( 'aria-label', label );
+				icon.classList.replace( 'dashicons-yes', 'dashicons-admin-page' );
+			}, 2000 );
+		}
+
+		// Without the Clipboard API (pages not served over HTTPS), select the text and copy it.
+		function copyBySelecting() {
+			input.focus();
+			input.select();
+			if ( document.execCommand( 'copy' ) ) {
+				copied();
+			}
+		}
+
+		button.addEventListener( 'click', function () {
+			if ( navigator.clipboard && window.isSecureContext ) {
+				navigator.clipboard.writeText( input.value ).then( copied, copyBySelecting );
+			} else {
+				copyBySelecting();
+			}
+		} );
+	} );
+
 	var tabLinks = wrap.querySelectorAll( '[data-oidc-tab]' );
 	var panels = wrap.querySelectorAll( '[data-oidc-tab-panel]' );
 	var currentTab = '';
@@ -63,17 +122,6 @@
 			history.replaceState( null, '', '#' + currentTab );
 		}
 	}, true );
-
-	// Addresses that depend on the Login Type follow the field before it's saved.
-	var loginType = wrap.querySelector( 'select[name$="[login_type]"]' );
-	if ( loginType ) {
-		loginType.addEventListener( 'change', function () {
-			wrap.querySelectorAll( '[data-oidc-login-type-urls]' ).forEach( function ( input ) {
-				var urls = JSON.parse( input.getAttribute( 'data-oidc-login-type-urls' ) );
-				input.value = urls[ loginType.value ] || urls.button;
-			} );
-		} );
-	}
 
 	// Come back to the same tab after saving: the redirect after a form post keeps the URL's #tab.
 	wrap.querySelectorAll( 'form' ).forEach( function ( form ) {

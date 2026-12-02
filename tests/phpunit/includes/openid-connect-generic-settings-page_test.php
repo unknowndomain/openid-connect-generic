@@ -388,7 +388,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 
 		$expected = array(
 			'connection' => array( 'client_id', 'client_secret', 'scope', 'acr_values', 'endpoint_login', 'endpoint_token', 'endpoint_userinfo', 'endpoint_end_session', 'endpoint_jwks', 'issuer', 'jwks_cache_ttl', 'alternate_redirect_uri' ),
-			'urls'       => array( 'redirect_uri', 'post_logout_redirect', 'backchannel_logout_url', 'login_link' ),
+			'urls'       => array( 'redirect_uri', 'post_logout_redirect', 'post_logout_redirect_woocommerce', 'backchannel_logout_url', 'login_link' ),
 			'login'      => array( 'login_type', 'login_button_text', 'login_button_icon', 'woocommerce_login', 'password_login' ),
 			'users'      => array( 'identity_key', 'identify_with_username', 'link_existing_users', 'link_unverified_users', 'create_if_does_not_exist', 'nickname_key', 'email_format', 'displayname_format', 'redirect_user_back', 'token_refresh_enable', 'backchannel_logout', 'redirect_on_logout' ),
 			'privacy'    => array( 'enforce_privacy' ),
@@ -468,29 +468,29 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The Connection tab starts with the Redirect URI to copy, then the discovery import, outside the settings form.
+	 * The Connection tab starts with the Quick Setup discovery import, then the Redirect URI to copy, outside the settings form.
 	 *
 	 * @group SettingsPageTests
 	 */
-	public function test_settings_page_connection_starts_with_redirect_uri() {
+	public function test_settings_page_connection_starts_with_quick_setup() {
 		$output = $this->render_settings_page( $this->create_settings_page() );
 
 		$redirect  = strpos( $output, 'id="connection_redirect_uri"' );
 		$discovery = strpos( $output, 'name="oidc_discovery_url"' );
 		$form      = strpos( $output, 'action="options.php"' );
 
-		$this->assertNotFalse( $redirect );
-		$this->assertLessThan( $discovery, $redirect );
-		$this->assertLessThan( $form, $discovery );
-		$this->assertStringContainsString( 'data-oidc-tab-panel="connection">', substr( $output, 0, $redirect ) );
+		$this->assertNotFalse( $discovery );
+		$this->assertLessThan( $redirect, $discovery );
+		$this->assertLessThan( $form, $redirect );
+		$this->assertStringContainsString( 'data-oidc-tab-panel="connection">', substr( $output, 0, $discovery ) );
 	}
 
 	/**
-	 * The Post Logout Redirect URI is the one the plugin sends for the saved Login Type, and knows the others.
+	 * The URLs tab lists each address users come back to after logging out, for the saved settings.
 	 *
 	 * @group SettingsPageTests
 	 */
-	public function test_settings_page_post_logout_redirect_follows_login_type() {
+	public function test_settings_page_lists_post_logout_redirects() {
 		$login_page = add_query_arg(
 			array(
 				'loggedout' => 'true',
@@ -499,26 +499,28 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			wp_login_url()
 		);
 
-		$urls = $this->create_settings_page( array( 'login_type' => 'button' ) )->get_urls();
-		$this->assertSame( $login_page, $urls['post_logout_redirect']['url'] );
-		$this->assertStringContainsString( trailingslashit( home_url() ) . '*', $urls['post_logout_redirect']['description'] );
+		foreach ( array( 'button', 'shortcode' ) as $login_type ) {
+			$urls = $this->create_settings_page( array( 'login_type' => $login_type ) )->get_urls();
+			$this->assertSame( $login_page, $urls['post_logout_redirect']['url'] );
+			$this->assertSame( home_url( '/my-account/' ), $urls['post_logout_redirect_woocommerce']['url'] );
+		}
 
-		$urls = $this->create_settings_page( array( 'login_type' => 'shortcode' ) )->get_urls();
-		$this->assertSame( $login_page, $urls['post_logout_redirect']['url'] );
-
-		$urls = $this->create_settings_page( array( 'login_type' => 'auto' ) )->get_urls();
-		$this->assertSame( home_url(), $urls['post_logout_redirect']['url'] );
-		$this->assertSame(
+		$urls = $this->create_settings_page(
 			array(
-				'button'    => $login_page,
-				'auto'      => home_url(),
-				'shortcode' => $login_page,
-			),
-			$urls['post_logout_redirect']['urls']
-		);
+				'login_type'        => 'auto',
+				'woocommerce_login' => 'auto',
+			)
+		)->get_urls();
+		$this->assertSame( home_url(), $urls['post_logout_redirect']['url'] );
+		$this->assertSame( home_url( '/' ), $urls['post_logout_redirect_woocommerce']['url'] );
 
-		$output = $this->render_settings_page( $this->create_settings_page( array( 'login_type' => 'auto' ) ) );
-		$this->assertStringContainsString( 'data-oidc-login-type-urls="' . esc_attr( wp_json_encode( $urls['post_logout_redirect']['urls'] ) ) . '"', $this->get_tab_panel( $output, 'urls' ) );
+		// The wildcard advice comes once, after the last of the addresses.
+		$this->assertStringNotContainsString( trailingslashit( home_url() ) . '*', $urls['post_logout_redirect']['description'] );
+		$this->assertStringContainsString( trailingslashit( home_url() ) . '*', $urls['post_logout_redirect_woocommerce']['description'] );
+
+		$urls = $this->create_settings_page( array(), false )->get_urls();
+		$this->assertArrayNotHasKey( 'post_logout_redirect_woocommerce', $urls, 'Only with WooCommerce.' );
+		$this->assertStringContainsString( trailingslashit( home_url() ) . '*', $urls['post_logout_redirect']['description'] );
 	}
 
 	/**
@@ -549,6 +551,74 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every checkbox has clickable text beside it saying what ticking it turns on.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_checkboxes_have_labels() {
+		$output = $this->render_settings_page( $this->create_settings_page() );
+
+		$this->assertSame( 1, preg_match( '/<label for="enforce_privacy">\s*<input type="checkbox"\s+id="enforce_privacy"[^>]*>\s*Only show the site to logged in users\s*<\/label>/', $output ) );
+		$this->assertSame( 0, preg_match( '/<input type="checkbox"\s+id="[^"]*"[^>]*>\s*<p class="description">/', $output ), 'No checkbox is missing its label.' );
+	}
+
+	/**
+	 * Every address to copy has a copy button for it, hidden until the script shows it.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_urls_have_copy_buttons() {
+		$output = $this->render_settings_page( $this->create_settings_page() );
+
+		foreach ( array( 'connection_redirect_uri', 'redirect_uri', 'post_logout_redirect', 'post_logout_redirect_woocommerce', 'backchannel_logout_url', 'login_link' ) as $key ) {
+			$this->assertSame( 1, preg_match( '/<button type="button"\s+class="button oidc-copy-button"\s+aria-controls="' . $key . '"[^>]*\bhidden>/', $output ), "{$key} has a copy button." );
+		}
+	}
+
+	/**
+	 * The Client Secret is a password field with a reveal button, so it's hidden until clicked.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_client_secret_is_hidden_until_revealed() {
+		$output = $this->render_settings_page( $this->create_settings_page( array( 'client_secret' => 'stored-secret' ) ) );
+
+		$this->assertSame( 1, preg_match( '/<input type="password"\s+id="client_secret"[^>]*>/', $output, $matches ) );
+		$this->assertStringContainsString( 'value="stored-secret"', $matches[0] );
+		$this->assertStringContainsString( 'autocomplete="off"', $matches[0] );
+		$this->assertStringContainsString( 'data-1p-ignore="true"', $matches[0] );
+		$this->assertStringContainsString( 'data-lpignore="true"', $matches[0] );
+		$this->assertStringContainsString( 'data-bwignore="true"', $matches[0] );
+		$this->assertStringContainsString( 'class="button oidc-secret-toggle"', $output );
+		$this->assertStringContainsString( 'aria-controls="client_secret"', $output );
+	}
+
+	/**
+	 * A Client Secret set by a constant is never printed in the page, and has no reveal button.
+	 *
+	 * @group SettingsPageTests
+	 */
+	public function test_client_secret_set_by_constant_is_not_output() {
+		$settings_page = $this->create_settings_page( array( 'client_secret' => 'constant-secret' ) );
+
+		ob_start();
+		$settings_page->do_secret_field(
+			array(
+				'key'         => 'client_secret',
+				'name'        => 'openid_connect_generic_settings[client_secret]',
+				'description' => '',
+				'disabled'    => true,
+			)
+		);
+		$output = ob_get_clean();
+
+		$this->assertStringNotContainsString( 'constant-secret', $output );
+		$this->assertStringNotContainsString( 'name=', $output );
+		$this->assertStringNotContainsString( 'oidc-secret-toggle', $output );
+		$this->assertStringContainsString( 'disabled', $output );
+	}
+
+	/**
 	 * The URLs tab only shows addresses: saving never stores them as settings.
 	 *
 	 * @group SettingsPageTests
@@ -557,7 +627,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 		$settings_page = $this->create_settings_page();
 		$output        = $this->render_settings_page( $settings_page );
 
-		$this->assertSame( 0, preg_match( '/name="[^"]*\\[(redirect_uri|post_logout_redirect|backchannel_logout_url|login_link)\\]"/', $output ) );
+		$this->assertSame( 0, preg_match( '/name="[^"]*\\[(redirect_uri|post_logout_redirect|post_logout_redirect_woocommerce|backchannel_logout_url|login_link)\\]"/', $output ) );
 
 		$saved = $settings_page->sanitize_settings( array( 'redirect_uri' => 'https://attacker.example/' ) );
 		$this->assertArrayNotHasKey( 'redirect_uri', $saved );
@@ -644,6 +714,15 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			 */
 			protected function is_woocommerce_active() {
 				return true;
+			}
+
+			/**
+			 * WooCommerce's My Account page.
+			 *
+			 * @return string
+			 */
+			protected function get_woocommerce_my_account_url() {
+				return home_url( '/my-account/' );
 			}
 		};
 	}
