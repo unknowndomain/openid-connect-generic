@@ -258,7 +258,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			$settings_page,
 			'populate_settings_from_discovery',
 			array( $discovery )
-		);
+		)['populated'];
 
 		// Verify returned list of populated fields.
 		$this->assertContains( 'endpoint_login', $populated );
@@ -282,25 +282,27 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 * @group DiscoveryTests
 	 */
 	public function test_populate_settings_from_discovery_skips_constants() {
-		$settings      = $this->create_settings_with_constants( array( 'OIDC_ENDPOINT_LOGIN_URL' => 'https://constant.example.com/auth' ) );
+		$settings      = new OpenID_Connect_Generic_Test_Settings_With_Constants( array( 'OIDC_ENDPOINT_LOGIN_URL' => 'https://constant.example.com/auth' ) );
 		$settings_page = new OpenID_Connect_Generic_Settings_Page( $settings, $this->createMock( OpenID_Connect_Generic_Option_Logger::class ) );
 
-		$method = new ReflectionMethod( $settings_page, 'populate_settings_from_discovery' );
-		$method->setAccessible( true );
-		$skipped   = array();
-		$populated = $method->invokeArgs(
+		$result = $this->call_private_method(
 			$settings_page,
+			'populate_settings_from_discovery',
 			array(
 				array(
 					'authorization_endpoint' => 'https://example.com/auth',
 					'token_endpoint'         => 'https://example.com/token',
 				),
-				&$skipped,
 			)
 		);
 
-		$this->assertSame( array( 'endpoint_token' ), $populated );
-		$this->assertSame( array( 'OIDC_ENDPOINT_LOGIN_URL' ), $skipped );
+		$this->assertSame(
+			array(
+				'populated' => array( 'endpoint_token' ),
+				'skipped'   => array( 'OIDC_ENDPOINT_LOGIN_URL' ),
+			),
+			$result
+		);
 		$this->assertSame( 'https://constant.example.com/auth', $settings->endpoint_login );
 		$this->assertSame( 'https://example.com/token', $settings->endpoint_token );
 	}
@@ -327,7 +329,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			$settings_page,
 			'populate_settings_from_discovery',
 			array( $discovery )
-		);
+		)['populated'];
 
 		// Should only populate fields that exist.
 		$this->assertContains( 'endpoint_login', $populated );
@@ -732,7 +734,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 * @group SettingsPageTests
 	 */
 	public function test_fields_set_by_constants_say_so() {
-		$settings      = $this->create_settings_with_constants(
+		$settings      = new OpenID_Connect_Generic_Test_Settings_With_Constants(
 			array(
 				'OIDC_CLIENT_ID'       => 'constant-id',
 				'OIDC_CLIENT_SECRET'   => 'constant-secret',
@@ -763,7 +765,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	 * @group SettingsPageTests
 	 */
 	public function test_help_panel_lists_constants() {
-		$settings      = $this->create_settings_with_constants(
+		$settings      = new OpenID_Connect_Generic_Test_Settings_With_Constants(
 			array(
 				'OIDC_CLIENT_ID'     => 'constant-id',
 				'OIDC_CLIENT_SECRET' => 'constant-secret',
@@ -801,7 +803,7 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$settings      = $this->create_settings_with_constants(
+		$settings      = new OpenID_Connect_Generic_Test_Settings_With_Constants(
 			array(
 				'OIDC_CLIENT_ID'       => 'constant-id',
 				'OIDC_ENFORCE_PRIVACY' => 1,
@@ -827,56 +829,6 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Create settings as if the given constants were defined.
-	 *
-	 * @param array $constants Constant name => value.
-	 *
-	 * @return OpenID_Connect_Generic_Option_Settings
-	 */
-	private function create_settings_with_constants( $constants ) {
-		return new class( $constants ) extends OpenID_Connect_Generic_Option_Settings {
-			/**
-			 * The constants to treat as defined.
-			 *
-			 * @var array
-			 */
-			private $constants;
-
-			/**
-			 * Treat the given constants as defined.
-			 *
-			 * @param array $constants Constant name => value.
-			 */
-			public function __construct( $constants ) {
-				$this->constants = $constants;
-				parent::__construct( array() );
-			}
-
-			/**
-			 * Whether a constant is treated as defined.
-			 *
-			 * @param string $constant The constant's name.
-			 *
-			 * @return bool
-			 */
-			protected function is_constant_defined( $constant ) {
-				return array_key_exists( $constant, $this->constants );
-			}
-
-			/**
-			 * A treated-as-defined constant's value.
-			 *
-			 * @param string $constant The constant's name.
-			 *
-			 * @return mixed
-			 */
-			protected function get_constant_value( $constant ) {
-				return $this->constants[ $constant ];
-			}
-		};
-	}
-
-	/**
 	 * Helper to create settings page instance.
 	 *
 	 * @param array $values      Saved settings values.
@@ -890,26 +842,33 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 			$settings->{ $key } = $value;
 		}
 		$logger = $this->createMock( OpenID_Connect_Generic_Option_Logger::class );
-		if ( ! $woocommerce ) {
-			return new class( $settings, $logger ) extends OpenID_Connect_Generic_Settings_Page {
-				/**
-				 * WooCommerce isn't active.
-				 *
-				 * @return bool
-				 */
-				protected function is_woocommerce_active() {
-					return false;
-				}
-			};
-		}
-		return new class( $settings, $logger ) extends OpenID_Connect_Generic_Settings_Page {
+		return new class( $woocommerce, $settings, $logger ) extends OpenID_Connect_Generic_Settings_Page {
 			/**
-			 * WooCommerce is active.
+			 * Whether WooCommerce is treated as active.
+			 *
+			 * @var bool
+			 */
+			private $woocommerce;
+
+			/**
+			 * Set whether WooCommerce is active before the fields, which depend on it, are built.
+			 *
+			 * @param bool                                   $woocommerce Whether WooCommerce is active.
+			 * @param OpenID_Connect_Generic_Option_Settings $settings    The plugin settings.
+			 * @param OpenID_Connect_Generic_Option_Logger   $logger      The plugin logger.
+			 */
+			public function __construct( $woocommerce, $settings, $logger ) {
+				$this->woocommerce = $woocommerce;
+				parent::__construct( $settings, $logger );
+			}
+
+			/**
+			 * Whether WooCommerce is active.
 			 *
 			 * @return bool
 			 */
 			protected function is_woocommerce_active() {
-				return true;
+				return $this->woocommerce;
 			}
 
 			/**

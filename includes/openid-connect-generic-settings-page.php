@@ -249,7 +249,7 @@ class OpenID_Connect_Generic_Settings_Page {
 				', ',
 				array_map(
 					function ( $key ) {
-						return '<code>' . esc_html( var_export( (string) $key, true ) ) . '</code>'; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+						return '<code>' . esc_html( "'" . $key . "'" ) . '</code>';
 					},
 					$keys
 				)
@@ -1548,11 +1548,11 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * A setting an OIDC_* constant sets is left alone, because its field can't be changed or saved.
 	 *
 	 * @param array $discovery The discovery document data.
-	 * @param array $skipped   Set to the constants of the settings the document had a value for but that were left alone.
 	 *
-	 * @return array Array of setting keys that were populated.
+	 * @return array{populated: string[], skipped: string[]} The setting keys that were populated, and the
+	 *                                                         constants of those the document had a value for but were left alone.
 	 */
-	private function populate_settings_from_discovery( $discovery, &$skipped = array() ) {
+	private function populate_settings_from_discovery( $discovery ) {
 		$skipped          = array();
 		$populated_fields = array();
 
@@ -1579,7 +1579,10 @@ class OpenID_Connect_Generic_Settings_Page {
 			}
 		}
 
-		return $populated_fields;
+		return array(
+			'populated' => $populated_fields,
+			'skipped'   => $skipped,
+		);
 	}
 
 	/**
@@ -1629,8 +1632,9 @@ class OpenID_Connect_Generic_Settings_Page {
 		}
 
 		// Populate settings from discovery document.
-		$skipped          = array();
-		$populated_fields = $this->populate_settings_from_discovery( $discovery, $skipped );
+		$result           = $this->populate_settings_from_discovery( $discovery );
+		$populated_fields = $result['populated'];
+		$skipped          = $result['skipped'];
 
 		// Log the import.
 		$this->logger->log(

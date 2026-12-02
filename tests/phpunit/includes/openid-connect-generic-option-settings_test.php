@@ -47,7 +47,7 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$settings = $this->create_settings_with_constants(
+		$settings = new OpenID_Connect_Generic_Test_Settings_With_Constants(
 			array(
 				'OIDC_CLIENT_ID'       => 'constant-id',
 				'OIDC_CLIENT_SECRET'   => 'constant-secret',
@@ -68,56 +68,6 @@ class OpenID_Connect_Generic_Option_Settings_Test extends WP_UnitTestCase {
 		$this->assertSame( 'openid email', $saved['scope'] );
 
 		delete_option( $option );
-	}
-
-	/**
-	 * Create settings as if the given constants were defined.
-	 *
-	 * @param array $constants Constant name => value.
-	 *
-	 * @return OpenID_Connect_Generic_Option_Settings
-	 */
-	private function create_settings_with_constants( $constants ) {
-		return new class( $constants ) extends OpenID_Connect_Generic_Option_Settings {
-			/**
-			 * The constants to treat as defined.
-			 *
-			 * @var array
-			 */
-			private $constants;
-
-			/**
-			 * Treat the given constants as defined.
-			 *
-			 * @param array $constants Constant name => value.
-			 */
-			public function __construct( $constants ) {
-				$this->constants = $constants;
-				parent::__construct( array() );
-			}
-
-			/**
-			 * Whether a constant is treated as defined.
-			 *
-			 * @param string $constant The constant's name.
-			 *
-			 * @return bool
-			 */
-			protected function is_constant_defined( $constant ) {
-				return array_key_exists( $constant, $this->constants );
-			}
-
-			/**
-			 * A treated-as-defined constant's value.
-			 *
-			 * @param string $constant The constant's name.
-			 *
-			 * @return mixed
-			 */
-			protected function get_constant_value( $constant ) {
-				return $this->constants[ $constant ];
-			}
-		};
 	}
 
 	/**
