@@ -24,6 +24,13 @@ use Firebase\JWT\Key;
 class OpenID_Connect_Generic_JWT_Validator {
 
 	/**
+	 * Seconds of clock difference allowed between this server and the IDP when checking token times.
+	 *
+	 * @var int
+	 */
+	const ALLOWED_CLOCK_SKEW = 60;
+
+	/**
 	 * The JWKS endpoint URL.
 	 *
 	 * @var string
@@ -492,8 +499,14 @@ class OpenID_Connect_Generic_JWT_Validator {
 
 			// Decode and verify JWT signature.
 			// The JWT library will automatically validate exp, nbf, and signature.
-			return JWT::decode( $jwt, $keys );
-
+			// JWT::$leeway is shared with other code using the library, so restore it afterwards.
+			$previous_leeway = JWT::$leeway;
+			JWT::$leeway = max( (int) $previous_leeway, self::ALLOWED_CLOCK_SKEW );
+			try {
+				return JWT::decode( $jwt, $keys );
+			} finally {
+				JWT::$leeway = $previous_leeway;
+			}
 		} catch ( Exception $e ) {
 			$error = new WP_Error(
 				'jwt-verification-failed',
