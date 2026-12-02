@@ -276,6 +276,36 @@ class OpenID_Connect_Generic_Settings_Page_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The discovery import leaves settings set by constants alone, and says which (#721).
+	 *
+	 * @group SettingsPageTests
+	 * @group DiscoveryTests
+	 */
+	public function test_populate_settings_from_discovery_skips_constants() {
+		$settings      = $this->create_settings_with_constants( array( 'OIDC_ENDPOINT_LOGIN_URL' => 'https://constant.example.com/auth' ) );
+		$settings_page = new OpenID_Connect_Generic_Settings_Page( $settings, $this->createMock( OpenID_Connect_Generic_Option_Logger::class ) );
+
+		$method = new ReflectionMethod( $settings_page, 'populate_settings_from_discovery' );
+		$method->setAccessible( true );
+		$skipped   = array();
+		$populated = $method->invokeArgs(
+			$settings_page,
+			array(
+				array(
+					'authorization_endpoint' => 'https://example.com/auth',
+					'token_endpoint'         => 'https://example.com/token',
+				),
+				&$skipped,
+			)
+		);
+
+		$this->assertSame( array( 'endpoint_token' ), $populated );
+		$this->assertSame( array( 'OIDC_ENDPOINT_LOGIN_URL' ), $skipped );
+		$this->assertSame( 'https://constant.example.com/auth', $settings->endpoint_login );
+		$this->assertSame( 'https://example.com/token', $settings->endpoint_token );
+	}
+
+	/**
 	 * Test populate_settings_from_discovery with partial fields.
 	 *
 	 * @group SettingsPageTests

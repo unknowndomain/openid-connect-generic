@@ -1545,11 +1545,15 @@ class OpenID_Connect_Generic_Settings_Page {
 	 * Maps discovery document fields to plugin setting keys.
 	 * Does not save to database - only updates in-memory values.
 	 *
+	 * A setting an OIDC_* constant sets is left alone, because its field can't be changed or saved.
+	 *
 	 * @param array $discovery The discovery document data.
+	 * @param array $skipped   Set to the constants of the settings the document had a value for but that were left alone.
 	 *
 	 * @return array Array of setting keys that were populated.
 	 */
-	private function populate_settings_from_discovery( $discovery ) {
+	private function populate_settings_from_discovery( $discovery, &$skipped = array() ) {
+		$skipped          = array();
 		$populated_fields = array();
 
 		// Map discovery fields to plugin settings.
@@ -1564,6 +1568,11 @@ class OpenID_Connect_Generic_Settings_Page {
 
 		foreach ( $field_mapping as $discovery_key => $setting_key ) {
 			if ( isset( $discovery[ $discovery_key ] ) && ! empty( $discovery[ $discovery_key ] ) ) {
+				$constant = $this->settings->get_constant( $setting_key );
+				if ( null !== $constant ) {
+					$skipped[] = $constant;
+					continue;
+				}
 				// Update the setting value (not saved yet).
 				$this->settings->{ $setting_key } = $discovery[ $discovery_key ];
 				$populated_fields[] = $setting_key;
@@ -1620,14 +1629,16 @@ class OpenID_Connect_Generic_Settings_Page {
 		}
 
 		// Populate settings from discovery document.
-		$populated_fields = $this->populate_settings_from_discovery( $discovery );
+		$skipped          = array();
+		$populated_fields = $this->populate_settings_from_discovery( $discovery, $skipped );
 
 		// Log the import.
 		$this->logger->log(
 			sprintf(
-				'Configuration loaded from discovery URL: %s. Populated fields: %s',
+				'Configuration loaded from discovery URL: %s. Populated fields: %s. Skipped, set by constants: %s',
 				$discovery_url,
-				implode( ', ', $populated_fields )
+				implode( ', ', $populated_fields ),
+				$skipped ? implode( ', ', $skipped ) : 'none'
 			),
 			'discovery-import'
 		);
@@ -1649,6 +1660,19 @@ class OpenID_Connect_Generic_Settings_Page {
 			),
 			'success'
 		);
+
+		if ( $skipped ) {
+			add_settings_error(
+				'openid-connect-generic',
+				'discovery-skipped',
+				sprintf(
+					/* translators: %s: comma-separated list of constant names */
+					__( 'Some settings weren\'t changed because constants set them: %s.', 'daggerhart-openid-connect-generic' ),
+					implode( ', ', $skipped )
+				),
+				'warning'
+			);
+		}
 	}
 
 	/**

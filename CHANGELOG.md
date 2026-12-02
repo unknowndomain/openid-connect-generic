@@ -13,6 +13,7 @@
 * Feature: Login Button Text, Login Button Icon, Alternate Redirect URI, Username Key, Identify with User Name, Email Formatting, Nickname Key and Display Name Formatting can be set with the `OIDC_LOGIN_BUTTON_TEXT`, `OIDC_LOGIN_BUTTON_ICON`, `OIDC_ALTERNATE_REDIRECT_URI`, `OIDC_IDENTITY_KEY`, `OIDC_IDENTIFY_WITH_USERNAME`, `OIDC_EMAIL_FORMAT`, `OIDC_NICKNAME_KEY` and `OIDC_DISPLAYNAME_FORMAT` constants.
 * Feature: Define `OIDC_HIDE_DISCOVERY_IMPORT` as `true`, or use the new `openid-connect-generic-show-discovery-import` filter, to hide the discovery document import on the settings page.
 * Feature: The settings page's Help panel lists every `OIDC_*` constant, the values it takes, and which are set on the site, without showing their values.
+* Fix: Importing a discovery document no longer changes settings that constants set, and says which it left alone.
 
 **3.11.6**
 
