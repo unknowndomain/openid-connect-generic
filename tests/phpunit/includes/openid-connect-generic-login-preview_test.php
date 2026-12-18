@@ -263,9 +263,14 @@ class OpenID_Connect_Generic_Login_Preview_Test extends WP_UnitTestCase {
 	 */
 	public function test_shortcode_preview_renders_button() {
 		$this->log_in( 'administrator' );
-		$plugin   = OpenID_Connect_Generic::instance();
-		$settings = $this->get_plugin_property( $plugin, 'settings' );
-		OpenID_Connect_Generic_Login_Form::register( $settings, $this->get_plugin_property( $plugin, 'client_wrapper' ), $this->get_plugin_property( $plugin, 'client' ) );
+		// Stand-ins for the plugin's client, so this test doesn't depend on another test's plugin instance.
+		$settings       = $this->get_plugin_property( OpenID_Connect_Generic::instance(), 'settings' );
+		$client         = $this->createMock( OpenID_Connect_Generic_Client::class );
+		$client_wrapper = $this->createMock( OpenID_Connect_Generic_Client_Wrapper::class );
+		$client->method( 'get_redirect_uri' )->willReturn( 'https://example.com/callback' );
+		$client_wrapper->method( 'get_redirect_to' )->willReturn( 'https://example.com/' );
+		$client_wrapper->method( 'get_authentication_url' )->willReturn( 'https://idp.example.com/authorize' );
+		OpenID_Connect_Generic_Login_Form::register( $settings, $client_wrapper, $client );
 
 		$preview = new class( $settings, 'shortcode' ) extends OpenID_Connect_Generic_Login_Preview {
 			/**

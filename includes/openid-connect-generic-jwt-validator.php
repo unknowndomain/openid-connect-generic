@@ -955,7 +955,7 @@ class OpenID_Connect_Generic_JWT_Validator {
 		}
 
 		// The IDP may have rotated its keys since they were cached.
-		$token_kid = $this->get_jwt_header_kid( $id_token );
+		$token_kid = $this->get_jwt_header_kid( $jwt );
 		if ( is_string( $token_kid ) && ! $this->jwks_has_kid( $jwks, $token_kid ) ) {
 			$jwks = $this->fetch_jwks( true );
 			if ( is_wp_error( $jwks ) ) {
